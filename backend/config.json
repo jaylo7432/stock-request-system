@@ -2,8 +2,8 @@
   "requireLogin": true,
   "port": 3100,
   "db": {
-    "user": "YOUR_DB_USER",
-    "password": "YOUR_DB_PASSWORD",
-    "connectString": "YOUR_HOST:1521/YOUR_SERVICE_NAME"
-  }
+  "user": "stockreq",
+  "password": "Stockreq#2026Pass",
+  "connectString": "localhost:1521/FREEPDB1"
+}
 }

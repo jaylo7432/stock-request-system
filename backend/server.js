@@ -2,6 +2,7 @@ const http = require('http');
 const url = require('url');
 const crypto = require('crypto');
 const { loadConfig, verifyPassword, getUserByUsername} = require('./db');
+const masterdata = require('./masterdata');
 const { error } = require('console');
 
 const sessions = new Map(); // token -> { user, expires }
@@ -31,6 +32,41 @@ function getSessionFromReq(req) {
     return s;
 }
 
+function requireAuth(req, res) {
+    const session = getSessionFromReq(req);
+    if(!session) {
+        sendJson(res, 401, {error:'not logged in' });
+        return null;
+    }
+    return session;
+}
+
+function requireAdmin(req, res){
+    const session = requireAdmin(req, res);
+    if (!session) return null;
+    if (session.user.role !== 'admin') {
+    sendJson(res, 403, { error: 'admin only' });
+    return null;
+}
+    return session;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 const server = http.createServer(async (req, res) =>{
     let parsed, pathname;
     try{
@@ -44,13 +80,18 @@ const server = http.createServer(async (req, res) =>{
         return sendJson(res,200, { requireLogin: !!cfg.requireLogin});
     }
     if (req.method === 'POST' && pathname === '/api/login') {
-        const body = JSON.parse((await readBody(req)) || '{}');
+        let body;
+        try {
+            body = JSON.parse((await readBody(req)) || '{}');
+        } catch (e) {
+            return sendJson(res, 400, { error: 'invalid JSON body' });
+        }
         const {username, password} = body;
         const user = await getUserByUsername(username || '');
         if (!user || !user.active) {
             return sendJson(res,401, {ok:false,error:'invalid username or password'});
         }
-        if(!verifyPassword(password || '',username.password_hash)){
+        if(!verifyPassword(password || '',user.password_hash)){
             return sendJson(res,401,{ok:false,error:'invalid username or password'});
         }
         const token = crypto.randomBytes(24).toString('hex');
@@ -60,6 +101,40 @@ const server = http.createServer(async (req, res) =>{
         });
         return sendJson(res,200, {ok:true, token, user: {id:user.id, username:user.username,displayName:user.full_name, role:user.role}});
     }
+
+
+    const masterMatch = pathname.match(/^\/api\/(departments|branches|units|categories)(?:\/(\d+))?$/);
+    if (masterMatch){
+        const key = masterMatch[1];
+        const id = masterMatch[2] ? Number(masterMatch[2]) : null;
+        if(req.method === 'GET' && !id) {
+            if (!requireAuth(req,res)) return;
+            const rows = await masterdata.list(key);
+            return sendJson(res, 200 , {rows});
+        }
+        if (req.method === 'POST' && !id) {
+        if(!requireAdmin(req , res)) return;
+        let body;
+        try{ body = JSON.parse((await readBody(req)) || '{}'); }
+        catch (e) {return sendJson(res, 400, {error:'invalid JSON body' }); }
+        if(!body.name || !body.name.trim()){
+            return sendJson(res, 400, {error:'name is required'});
+        }
+        const newId = await masterdata.create(key,body.name.trim());
+        return sendJson(res,200, {ok: true, id: newId});
+        }
+    }
+
+
+
+
+
+
+
+
+
+
+
     return sendJson(res,400,{error: 'not found'});
 });
 

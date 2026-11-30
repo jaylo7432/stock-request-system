@@ -1,4 +1,4 @@
--- ผู้ใช้งานระบบ
+-- User
 CREATE TABLE users (
   id            NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   username      VARCHAR2(50) UNIQUE NOT NULL,
@@ -14,25 +14,25 @@ CREATE TABLE users (
   created_at    TIMESTAMP DEFAULT SYSTIMESTAMP
 );
 
--- แผนก (แค่ label ไม่ผูกสิทธิ์)
+-- Departmant (แค่ label ไม่ผูกสิทธิ์)
 CREATE TABLE departments (
   id    NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name  VARCHAR2(150) NOT NULL
 );
 
--- สาขา
+-- Branch
 CREATE TABLE branches (
   id    NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name  VARCHAR2(150) NOT NULL
 );
 
--- หน่วยนับ เช่น กล่อง, แท่ง
+-- units (hua nuay)
 CREATE TABLE item_units (
   id    NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name  VARCHAR2(50) NOT NULL
 );
 
--- ประเภทของใช้ เช่น เครื่องเขียน
+-- categorise
 CREATE TABLE item_categories (
   id    NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name  VARCHAR2(150) NOT NULL
