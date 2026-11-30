@@ -60,4 +60,10 @@ const server = http.createServer(async (req, res) =>{
         });
         return sendJson(res,200, {ok:true, token, user: {id:user.id, username:user.username,displayName:user.full_name, role:user.role}});
     }
-})
+    return sendJson(res,400,{error: 'not found'});
+});
+
+const cfg = loadConfig();
+server.listen(cfg.port || 3100, () => {
+    console.log(`✅ Stock-request backend running at http://localhost:${cfg.port || 3100}`);
+});
