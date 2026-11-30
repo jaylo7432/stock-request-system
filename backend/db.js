@@ -49,7 +49,9 @@ async function getUserByUsername(username) {
   const conn = await p.getConnection();
   try {
     const result = await conn.execute(
-      `SELECT id, username, password_hash, full_name, department_id, branch_id, role, active
+      `SELECT id AS "id", username AS "username", password_hash AS "password_hash",
+              full_name AS "full_name", department_id AS "department_id",
+              branch_id AS "branch_id", role AS "role", active AS "active"
        FROM users WHERE username = :username`,
       { username }
     );
