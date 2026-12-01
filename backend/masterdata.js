@@ -6,7 +6,7 @@ const oracledb = require('oracledb');
 const { getPool } = require('./db');
 
 const TABLES = {
-    departments : 'department',
+    departments : 'departments',
     branches : 'branches',
     units : 'item_units',
     categories : 'item_categories',
@@ -44,7 +44,7 @@ async function create(key, name) {
             {name, newId:{ dir: oracledb.BIND_OUT, type: oracledb.NUMBER}}
         );
         await conn.commit();
-        return result.outBind.newId[0];
+        return result.outBinds.newId[0];
     }finally {
         await conn.close();
     }
