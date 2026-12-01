@@ -42,7 +42,7 @@ function requireAuth(req, res) {
 }
 
 function requireAdmin(req, res){
-    const session = requireAdmin(req, res);
+    const session = requireAuth(req, res);
     if (!session) return null;
     if (session.user.role !== 'admin') {
     sendJson(res, 403, { error: 'admin only' });
@@ -123,16 +123,26 @@ const server = http.createServer(async (req, res) =>{
         const newId = await masterdata.create(key,body.name.trim());
         return sendJson(res,200, {ok: true, id: newId});
         }
+
+
+
+        if (req.method === 'PUT' && id) {
+            if(!requireAdmin(req, res)) return;
+            let body;
+            try {body = JSON.parse((await readBody(req)) || '{}');}
+            catch (e) {return sendJson(res,400,{error : 'invalid JSON body'});}
+            if (!body.name || !body.name.trim()) {
+                return sendJson(res,400, {error:'name is required'});
+            }
+            await masterdata.update(key,id,body.name.trim());
+            return sendJson(res, 200, {ok:true});
+        }
+        if (req.method === 'DELETE' && id) {
+            if (!requireAdmin(req, res)) return;
+            await masterdata.remove(key, id);
+            return sendJson(res, 200, { ok: true });
+        }
     }
-
-
-
-
-
-
-
-
-
 
 
     return sendJson(res,400,{error: 'not found'});
