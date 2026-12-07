@@ -1,0 +1,82 @@
+const oracledb = require('oracledb');
+const { getPool } = require('./db');
+
+
+async function listItems() {
+    const p = await getPool();
+    if (!p) return [];
+    const conn = await p.getConnection();
+    try {
+        const result = await conn.execute(
+            `SELECT i.id AS "id", i.name AS "name", i.qty_on_hand AS "qtyOnHand",
+                    i.avg_cost AS "avgCost", i.min_stock_alert AS "minStockAlert",
+                    i.active AS "active",
+                    u.id AS "unitId", u.name AS "unitName",
+                    c.id AS "categoryId", c.name AS "categoryName"
+             FROM items i
+             LEFT JOIN item_units u ON u.id = i.unit_id
+             LEFT JOIN item_categories c ON c.id = i.category_id
+             ORDER BY i.name`
+        );
+        return result.rows;
+    } finally {
+        await conn.close();
+    }
+}
+
+async function createItem(name, unitId,categoryId, minStockAlert) {
+    const p = await getPool();
+    if(!p) throw new Error('Database not available');
+    const conn = await p.getConnection();
+    try{
+        const result = await conn.execute(
+          `INSERT INTO items (name, unit_id, category_id, min_stock_alert)
+          VALUES (:name, :unitId, :categoryId, :minStockAlert)
+          RETURNING id INTO : newId`, 
+          {
+            name, unitId, categoryId: categoryId || null, minStockAlert: minStockAlert || 0,
+            newId: {dir: oracledb.BIND_OUT, type: oracledb.NUMBER},
+          } 
+        );
+        await conn.commit();
+        return result.outBinds.newId[0];
+    } finally {
+        await conn.close();
+    }
+}
+
+async function updateItem(id,fields) {
+    const p = await getPool();
+    if(!p) throw new Error('Database not available');
+    const conn = await p.getConnection();
+    try{
+        await conn.execute(
+            `UPDATE items SET name = :name, unit_id = :unitId, category_id = :categoryId,
+                    min_stock_alert = :minStockAlert, active = :active
+             WHERE id = :id`,
+            {
+                name: fields.name, unitId: fields.unit_id, categoryId: fields.category_id || null,
+                minStockAlert: fields.min_stock_alert || 0, active: fields.active ? 1 : 0, id,
+    }
+);
+await conn.commit();
+} finally{
+    await conn.close();
+    }
+}
+
+async function stockIn(itemId, qty, unitCost, note, userId){
+    const p = await getPool ();
+    if (!p) throw new Error('Database is not available');
+    const conn = await p.getConnection();
+    try{
+        const itemResult = await conn.execute(
+                   `SELECT qty_on_hand AS "qty", avg_cost AS "avgCost" FROM items WHERE id = :id FOR UPDATE`,
+            { id: itemId }
+        );
+        if(!itemResult.rows.length) throw new Error('Item not found');
+        const current = itemResult.rows.
+
+        )
+    }
+}
