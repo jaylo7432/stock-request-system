@@ -52,21 +52,6 @@ function requireAdmin(req, res){
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const server = http.createServer(async (req, res) =>{
     let parsed, pathname;
     try{
