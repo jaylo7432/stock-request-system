@@ -75,8 +75,53 @@ async function stockIn(itemId, qty, unitCost, note, userId){
             { id: itemId }
         );
         if(!itemResult.rows.length) throw new Error('Item not found');
-        const current = itemResult.rows.
+        const current = itemResult.rows[0];
+        const oldQty = current.qty;
+        const oldAvg = current.avgCost;
+        const newQty = oldQty + qty;
+        const newAvg = newQty > 0 ? ((oldQty * oldAvg) + (qty * unitCost)) / newQty : 0;
 
-        )
+        await conn.execute(
+
+            `INSERT INTO stock_in_batches (item_id, qty, unit_cost, received_by, note)
+             VALUES (:itemId, :qty, :unitCost, :userId, :note)`,
+             { itemId, qty, unitCost, userId: userId || null, note: note || null}
+        );
+
+        await conn.execute(
+            `UPDATE items SET qty_on_hand = :newQty, avg_cost = :newAvg WHERE id = :id`,
+            {newQty, newAvg, id:itemId}
+        );
+        await conn.commit();
+        return { qtyOnHand : newQty,avgCost: newAvg};
+    } catch (e){
+        await conn.rollback();
+        throw e;
+    } finally {
+        await conn.close();
     }
 }
+
+async function listStockInHistory(itemId) {
+    const p = await getPool();
+    if (!p) return [];
+    const conn = await p.getConnection();
+    try{
+        const result = await conn.execute(
+              `SELECT b.id AS "id", b.qty AS "qty", b.unit_cost AS "unitCost",
+                    b.received_date AS "receivedDate", b.note AS "note",
+                    u.full_name AS "receivedByName"
+                FROM stock_in_batches b
+                LEFT JOIN users u ON u.id = b.received_by
+                WHERE b.item_id = :itemId
+                ORDER BY b.received_date DESC, b.id DESC`,
+
+                {itemId}
+        );
+        return result.rows;
+    } finally  {
+        await conn.close();
+    }
+}
+
+module.exports = { listItems, createItem, updateItem, stockIn, listStockInHistory};
