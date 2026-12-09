@@ -1,4 +1,4 @@
--- User
+-- User paass Stockreq#2026Pass (ku muk luem)
 CREATE TABLE users (
   id            NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   username      VARCHAR2(50) UNIQUE NOT NULL,
