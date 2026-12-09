@@ -6,7 +6,7 @@ const masterdata = require('./masterdata');
 const items = require('./items');
 const requests = require('./requests');
 
-const sessions = new Map(); 
+const sessions = new Map();
 const SESSION_HOURS = 8;
 
 function readBody(req) {
@@ -63,6 +63,17 @@ function requireRole(req, res, roles) {
 }
 
 const server = http.createServer(async (req, res) => {
+    try {
+        await handleRequest(req, res);
+    } catch (e) {
+        console.error('Unhandled error:', e);
+        if (!res.headersSent) {
+            sendJson(res, 500, { error: 'internal server error' });
+        }
+    }
+});
+
+async function handleRequest(req, res) {
     let parsed, pathname;
     try {
         parsed = url.parse(req.url, true);
@@ -268,7 +279,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     return sendJson(res, 400, { error: 'not found' });
-});
+}
 
 const cfg = loadConfig();
 server.listen(cfg.port || 3100, () => {
