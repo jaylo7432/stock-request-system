@@ -187,7 +187,7 @@ async function rejectByDept(requestId, approverId, reason) {
 
         for (const row of fulfillResult.rows) {
             await conn.execute(
-                `UPDATE items SET qty_on_hand = qty_on_hand - : qty WHERE id = :itemId`,
+                `UPDATE items SET qty_on_hand = qty_on_hand - :qty WHERE id = :itemId`,
                 {qty: row.qtyFulfilled, itemId: row.itemId }
             );
         }
