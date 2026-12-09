@@ -1,7 +1,6 @@
 const oracledb = require('oracledb');
 const { getPool } = require('./db');
 
-
 async function listItems() {
     const p = await getPool();
     if (!p) return [];
@@ -24,19 +23,19 @@ async function listItems() {
     }
 }
 
-async function createItem(name, unitId,categoryId, minStockAlert) {
+async function createItem(name, unitId, categoryId, minStockAlert) {
     const p = await getPool();
-    if(!p) throw new Error('Database not available');
+    if (!p) throw new Error('Database not available');
     const conn = await p.getConnection();
-    try{
+    try {
         const result = await conn.execute(
           `INSERT INTO items (name, unit_id, category_id, min_stock_alert)
           VALUES (:name, :unitId, :categoryId, :minStockAlert)
-          RETURNING id INTO : newId`, 
+          RETURNING id INTO :newId`,
           {
             name, unitId, categoryId: categoryId || null, minStockAlert: minStockAlert || 0,
-            newId: {dir: oracledb.BIND_OUT, type: oracledb.NUMBER},
-          } 
+            newId: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+          }
         );
         await conn.commit();
         return result.outBinds.newId[0];
@@ -45,11 +44,11 @@ async function createItem(name, unitId,categoryId, minStockAlert) {
     }
 }
 
-async function updateItem(id,fields) {
+async function updateItem(id, fields) {
     const p = await getPool();
-    if(!p) throw new Error('Database not available');
+    if (!p) throw new Error('Database not available');
     const conn = await p.getConnection();
-    try{
+    try {
         await conn.execute(
             `UPDATE items SET name = :name, unit_id = :unitId, category_id = :categoryId,
                     min_stock_alert = :minStockAlert, active = :active
@@ -57,24 +56,24 @@ async function updateItem(id,fields) {
             {
                 name: fields.name, unitId: fields.unit_id, categoryId: fields.category_id || null,
                 minStockAlert: fields.min_stock_alert || 0, active: fields.active ? 1 : 0, id,
-    }
-);
-await conn.commit();
-} finally{
-    await conn.close();
+            }
+        );
+        await conn.commit();
+    } finally {
+        await conn.close();
     }
 }
 
-async function stockIn(itemId, qty, unitCost, note, userId){
-    const p = await getPool ();
+async function stockIn(itemId, qty, unitCost, note, userId) {
+    const p = await getPool();
     if (!p) throw new Error('Database is not available');
     const conn = await p.getConnection();
-    try{
+    try {
         const itemResult = await conn.execute(
                    `SELECT qty_on_hand AS "qty", avg_cost AS "avgCost" FROM items WHERE id = :id FOR UPDATE`,
             { id: itemId }
         );
-        if(!itemResult.rows.length) throw new Error('Item not found');
+        if (!itemResult.rows.length) throw new Error('Item not found');
         const current = itemResult.rows[0];
         const oldQty = current.qty;
         const oldAvg = current.avgCost;
@@ -82,19 +81,18 @@ async function stockIn(itemId, qty, unitCost, note, userId){
         const newAvg = newQty > 0 ? ((oldQty * oldAvg) + (qty * unitCost)) / newQty : 0;
 
         await conn.execute(
-
             `INSERT INTO stock_in_batches (item_id, qty, unit_cost, received_by, note)
              VALUES (:itemId, :qty, :unitCost, :userId, :note)`,
-             { itemId, qty, unitCost, userId: userId || null, note: note || null}
+             { itemId, qty, unitCost, userId: userId || null, note: note || null }
         );
 
         await conn.execute(
             `UPDATE items SET qty_on_hand = :newQty, avg_cost = :newAvg WHERE id = :id`,
-            {newQty, newAvg, id:itemId}
+            { newQty, newAvg, id: itemId }
         );
         await conn.commit();
-        return { qtyOnHand : newQty,avgCost: newAvg};
-    } catch (e){
+        return { qtyOnHand: newQty, avgCost: newAvg };
+    } catch (e) {
         await conn.rollback();
         throw e;
     } finally {
@@ -106,7 +104,7 @@ async function listStockInHistory(itemId) {
     const p = await getPool();
     if (!p) return [];
     const conn = await p.getConnection();
-    try{
+    try {
         const result = await conn.execute(
               `SELECT b.id AS "id", b.qty AS "qty", b.unit_cost AS "unitCost",
                     b.received_date AS "receivedDate", b.note AS "note",
@@ -115,13 +113,29 @@ async function listStockInHistory(itemId) {
                 LEFT JOIN users u ON u.id = b.received_by
                 WHERE b.item_id = :itemId
                 ORDER BY b.received_date DESC, b.id DESC`,
-
-                {itemId}
+                { itemId }
         );
         return result.rows;
-    } finally  {
+    } finally {
         await conn.close();
     }
 }
 
-module.exports = { listItems, createItem, updateItem, stockIn, listStockInHistory};
+async function listLowStockItems() {
+    const p = await getPool();
+    if (!p) return [];
+    const conn = await p.getConnection();
+    try {
+        const result = await conn.execute(
+            `SELECT id AS "id", name AS "name", qty_on_hand AS "qtyOnHand", min_stock_alert AS "minStockAlert"
+             FROM items
+             WHERE active = 1 AND qty_on_hand <= min_stock_alert
+             ORDER BY name`
+        );
+        return result.rows;
+    } finally {
+        await conn.close();
+    }
+}
+
+module.exports = { listItems, createItem, updateItem, stockIn, listStockInHistory, listLowStockItems };
