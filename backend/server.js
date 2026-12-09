@@ -4,8 +4,9 @@ const crypto = require('crypto');
 const { loadConfig, verifyPassword, getUserByUsername } = require('./db');
 const masterdata = require('./masterdata');
 const items = require('./items');
+const requests = require('./requests');
 
-const sessions = new Map(); // token -> { user, expires }
+const sessions = new Map(); 
 const SESSION_HOURS = 8;
 
 function readBody(req) {
@@ -196,6 +197,73 @@ const server = http.createServer(async (req, res) => {
             }
             const result = await items.stockIn(itemId, body.qty, body.unit_cost, body.note, session.user.id);
             return sendJson(res, 200, { ok: true, ...result });
+        }
+    }
+
+    if (req.method === 'POST' && pathname === '/api/requests') {
+        const session = requireAuth(req, res);
+        if (!session) return;
+        let body;
+        try { body = JSON.parse((await readBody(req)) || '{}'); }
+        catch (e) { return sendJson(res, 400, { error: 'invalid JSON body' }); }
+        if (!Array.isArray(body.items) || body.items.length === 0) {
+            return sendJson(res, 400, { error: 'items are required' });
+        }
+        const newId = await requests.createRequest(session.user.id, body.branch_id, body.note, body.items);
+        return sendJson(res, 200, { ok: true, id: newId });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/requests') {
+        if (!requireAuth(req, res)) return;
+        const rows = await requests.listRequests();
+        return sendJson(res, 200, { rows });
+    }
+
+    const requestDetailMatch = pathname.match(/^\/api\/requests\/(\d+)$/);
+    if (req.method === 'GET' && requestDetailMatch) {
+        if (!requireAuth(req, res)) return;
+        const detail = await requests.getRequestById(Number(requestDetailMatch[1]));
+        if (!detail) return sendJson(res, 404, { error: 'request not found' });
+        return sendJson(res, 200, detail);
+    }
+
+    const requestActionMatch = pathname.match(/^\/api\/requests\/(\d+)\/(approve|reject|fulfill|confirm)$/);
+    if (req.method === 'POST' && requestActionMatch) {
+        const requestId = Number(requestActionMatch[1]);
+        const action = requestActionMatch[2];
+        let body;
+        try { body = JSON.parse((await readBody(req)) || '{}'); }
+        catch (e) { return sendJson(res, 400, { error: 'invalid JSON body' }); }
+
+        if (action === 'approve') {
+            const session = requireRole(req, res, ['admin', 'dept_head']);
+            if (!session) return;
+            await requests.approveByDept(requestId, session.user.id);
+            return sendJson(res, 200, { ok: true });
+        }
+
+        if (action === 'reject') {
+            const session = requireRole(req, res, ['admin', 'dept_head']);
+            if (!session) return;
+            await requests.rejectByDept(requestId, session.user.id, body.reason);
+            return sendJson(res, 200, { ok: true });
+        }
+
+        if (action === 'fulfill') {
+            const session = requireRole(req, res, ['admin', 'warehouse_staff']);
+            if (!session) return;
+            if (!Array.isArray(body.fulfillments) || body.fulfillments.length === 0) {
+                return sendJson(res, 400, { error: 'fulfillments are required' });
+            }
+            await requests.fulfillItems(requestId, session.user.id, body.fulfillments);
+            return sendJson(res, 200, { ok: true });
+        }
+
+        if (action === 'confirm') {
+            const session = requireRole(req, res, ['admin', 'warehouse_head']);
+            if (!session) return;
+            await requests.confirmByWarehouseHead(requestId, session.user.id);
+            return sendJson(res, 200, { ok: true });
         }
     }
 

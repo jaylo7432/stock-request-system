@@ -1,5 +1,5 @@
 const oracledb = require('oracledb');
-const {getpool} = require('./db');
+const {getPool, getUserByUsername} = require('./db');
 
 async function createRequest(requesterId, branchId, note,items) {
     const p = await getPool();
@@ -56,7 +56,7 @@ async function listRequests() {
 
 }
 
-async function getRequestId(requestId){
+async function getRequestById(requestId){
     const p = await getPool();
     if (!p) return null;
     const conn = await p.getConnection();
@@ -70,7 +70,8 @@ async function getRequestId(requestId){
               FROM requests r
               LEFT JOIN users u ON u.id = r.requester_id
               LEFT JOIN branches b ON b.id = r.branch_id
-              WHERE r.id = :requestId`,
+                            WHERE r.id = :requestId`,
+            { requestId }
         );
         if(!headResult.rows.length) return null;
         const request = headResult.rows[0];
@@ -116,7 +117,7 @@ async function approveByDept(requestId, approverId) {
     }
 }
 
-async function rejectByDept(requestId, approveId, reason) {
+async function rejectByDept(requestId, approverId, reason) {
     const p = await getPool();
     if (!p) throw new Error('Database not available');
     const conn = await p.getConnection();
@@ -125,16 +126,83 @@ async function rejectByDept(requestId, approveId, reason) {
              `UPDATE requests SET status = 'rejected_by_dept', dept_approved_by = :approverId,
               dept_approved_at = SYSTIMESTAMP, dept_reject_reason = :reason
               WHERE id = :requestId AND status = 'pending_dept_approval'`,
-
-              {approveId, requestId, reason :reason || null }
+                {approverId, requestId, reason: reason || null }
         );
+
         await conn.commit();
     } finally {
         await conn.close()
     }
 }
 
-// fulfillments: [{ requestItemId, qtyFulfilled, reason }]
-async function fulfillItems(requestId, fulfillerId, fulfillments){
-    
-}
+
+ async function fulfillItems(requestId, fulfillerId, fulfillments) {
+     const p = await getPool();
+     if (!p) throw new Error('Database not available');
+     const conn = await p.getConnection();
+    try {
+         for (const f of fulfillments) {
+             const itemResult = await conn.execute(
+                 `SELECT i.avg_cost AS "avgCost"
+                  FROM request_items ri JOIN items i ON i.id = ri.item_id
+                  WHERE ri.id = :requestItemId`,
+                 { requestItemId: f.requestItemId }
+             );
+             const avgCost = itemResult.rows.length ? itemResult.rows[0].avgCost : 0;
+ 
+             await conn.execute(
+                 `INSERT INTO request_item_fulfillment (request_item_id, qty_fulfilled, unit_cost_snapshot, reason, fulfilled_by)
+                  VALUES (:requestItemId, :qtyFulfilled, :avgCost, :reason, :fulfillerId)`,
+                 { requestItemId: f.requestItemId, qtyFulfilled: f.qtyFulfilled, avgCost, reason: f.reason || null, fulfillerId }
+             );
+         }
+ 
+         await conn.execute(
+             `UPDATE requests SET status = 'pending_warehouse_approval' WHERE id = :requestId AND status = 'pending_fulfillment'`,
+             { requestId }
+         );
+ 
+         await conn.commit();
+     } catch (e) {
+         await conn.rollback();
+         throw e;
+     } finally {
+         await conn.close();
+     }
+ }
+
+  async function confirmByWarehouseHead(requestId, confirmerId) {
+    const p = await getPool();
+    if (!p) throw new Error('Database not available');
+    const conn = await p.getConnection();
+    try{
+
+        const fulfillResult = await conn.execute(
+            `SELECT ri.item_id AS "itemId", f.qty_fulfilled AS "qtyFulfilled"
+             FROM request_items ri
+             JOIN request_item_fulfillment f ON f.request_item_id = ri.id
+             WHERE ri.request_id = :requestId`,
+            { requestId }
+        );
+
+        for (const row of fulfillResult.rows) {
+            await conn.execute(
+                `UPDATE items SET qty_on_hand = qty_on_hand - : qty WHERE id = :itemId`,
+                {qty: row.qtyFulfilled, itemId: row.itemId }
+            );
+        }
+        await conn.execute(
+            `UPDATE requests SET status = 'completed' , warehouse_confirmed_by = :confirmerId, warehouse_confirmed_at = SYSTIMESTAMP
+            WHERE id = :requestId AND status = 'pending_warehouse_approval'`,
+            { confirmerId, requestId }
+        );
+        await conn.commit();
+    }catch (e) {
+        await conn.rollback();
+        throw e;
+    }finally {
+        await conn.close();
+    }
+ }
+
+module.exports = { createRequest, listRequests, getRequestById, approveByDept, rejectByDept, fulfillItems, confirmByWarehouseHead };
