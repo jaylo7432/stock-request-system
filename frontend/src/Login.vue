@@ -10,7 +10,7 @@
                 Password
                 <input type="password" v-model="password" autocomplete="current-password">
             </label>
-            <button type="submit" :disabled="loading">{{ loading ? 'Logging...' : login  }} </button>
+                <button type="submit" :disabled="loading">{{ loading ? 'Logging in...' : 'Log in' }}</button>
             <p v-if="error" class="error-msg">{{ error }}</p>
         </form>
     </div>
@@ -44,7 +44,7 @@ export default {
                     this.error = data.error || 'Login failled';
                     return;
                 }
-                this.$emits('login', data);
+                this.$emit('login', data);
             } catch(e) {
                 this.error = 'Could not reach the server';
             } finally{
