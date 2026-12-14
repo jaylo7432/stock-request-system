@@ -105,9 +105,10 @@ async function handleRequest(req, res) {
         const token = crypto.randomBytes(24).toString('hex');
         sessions.set(token, {
             expires: Date.now() + SESSION_HOURS * 3600 * 1000,
-            user: { id: user.id, username: user.username, displayName: user.full_name, role: user.role },
+            user: { id: user.id, username: user.username, displayName: user.full_name, role: user.role, department_id: user.department_id },
         });
-        return sendJson(res, 200, { ok: true, token, user: { id: user.id, username: user.username, displayName: user.full_name, role: user.role } });
+        return sendJson(res, 200, { ok: true, token, user: { id: user.id, username: user.username, displayName: user.full_name, role: user.role, department_id: user.department_id } });
+
     }
 
     const masterMatch = pathname.match(/^\/api\/(departments|branches|units|categories)(?:\/(\d+))?$/);
