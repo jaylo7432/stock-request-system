@@ -7,16 +7,17 @@
       <span>Logged in as {{ user.displayName || user.username }} ({{ user.role }})</span>
       <button class="btn-logout" @click="logout">Log out</button>
     </div>
-    <p style="padding: 20px;">More pages coming soon...</p>
+    <MyRequests :token="token" :user="user" />
   </div>
 </template>
 
 <script>
 import Login from './Login.vue';
+import MyRequests from './MyRequests.vue';
 
 export default {
   name: 'App',
-  components: { Login },
+  components: { Login, MyRequests },
   data() {
     return {
       token: localStorage.getItem('token') || null,

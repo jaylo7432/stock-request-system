@@ -84,3 +84,80 @@ body {
   border-radius: 6px;
   cursor: pointer;
 }
+
+.page {
+  max-width: 800px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+.new-request-form{
+  background: #fff;
+  padding: 16px;
+  border-radius: 10px;
+  margin-bottom: 24px;
+}
+
+.request-line {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.request-line select{
+  flex: 1;
+  padding: 8px;
+}
+
+.request-line input{
+  width: 80px;
+  padding: 8px;
+}
+
+.btn-add, .btn-remove, .btn-view, .btn-submit {
+  padding: 6px 12px;
+  border:  1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.btn-submit {
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  display: block;
+  margin-top: 12px;
+}
+
+.note-label {
+  display: block;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #555;
+}
+
+.note-label input {
+  width: 100%;
+  padding: 8px;
+  margin-top: 4px;
+}
+
+.requests-table, .detail-box table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.requests-table th, .requests-table td,
+.detail-box th, .detail-box td {
+  border: 1px solid #e5e7eb;
+  padding: 8px;
+  text-align: left;
+}
+.detail-box{
+  background: #fff;
+  padding: 16px;
+  border-radius: 10px;
+  margin-top: 16px;
+}
