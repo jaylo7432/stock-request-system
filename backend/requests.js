@@ -43,6 +43,7 @@ async function listRequests() {
             `SELECT r.id AS "id", r.status AS "status", r.note AS "note",
                      r.created_at AS "createdAt",
                      r.requester_id AS "requesterId", u.full_name AS "requesterName",
+                     u.department_id AS "departmentId",
                      b.name AS "branchName"
              FROM requests r
               LEFT JOIN users u ON u.id = r.requester_id
