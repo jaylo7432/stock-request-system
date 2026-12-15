@@ -22,13 +22,14 @@
     <div v-if="selectedDetail" class="detail-box">
       <h3>Request #{{ selectedDetail.id }} — {{ selectedDetail.requesterName }}</h3>
       <table>
-        <thead><tr><th>Item</th><th>Requested</th><th>Fulfill Qty</th><th>Reason (if partial)</th></tr></thead>
+        <thead><tr><th>Item</th><th>Requested</th><th>Fulfill Qty</th><th>Reason (if partial)</th><th>Status</th></tr></thead>
         <tbody>
           <tr v-for="line in fulfillLines" :key="line.requestItemId">
             <td>{{ line.itemName }}</td>
             <td>{{ line.qtyRequested }}</td>
             <td><input type="number" min="0" :max="line.qtyRequested" v-model.number="line.qtyFulfilled" /></td>
             <td><input type="text" v-model="line.reason" placeholder="e.g. out of stock" /></td>
+            <td><span class="badge" :class="lineBadgeClass(line)">{{ lineBadgeText(line) }}</span></td>
           </tr>
         </tbody>
       </table>
@@ -83,6 +84,16 @@ export default {
     formatDate(iso) {
       if (!iso) return '';
       return new Date(iso).toLocaleString();
+    },
+    lineBadgeClass(line) {
+      if (line.qtyFulfilled >= line.qtyRequested && line.qtyFulfilled > 0) return 'badge-good';
+      if (line.qtyFulfilled > 0) return 'badge-pending';
+      return 'badge-bad';
+    },
+    lineBadgeText(line) {
+      if (line.qtyFulfilled >= line.qtyRequested && line.qtyFulfilled > 0) return 'Full';
+      if (line.qtyFulfilled > 0) return 'Partial';
+      return 'None';
     },
     async viewDetail(id) {
       const res = await this.authFetch(`/api/requests/${id}`);
