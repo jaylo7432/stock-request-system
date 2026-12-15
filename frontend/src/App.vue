@@ -2,6 +2,7 @@
   <div v-if="!user" class="center-wrap">
     <Login @login="handleLogin" />
   </div>
+
   <div v-else class="app-root">
     <div class="topbar">
       <span>Logged in as {{ user.displayName || user.username }} ({{ user.role }})</span>
@@ -12,22 +13,30 @@
       <aside class="sidebar">
         <div class="sidebar-title">Stock Request</div>
         <nav class="sidebar-menu">
-          <button
-            v-for="item in menuItems"
-            :key="item.key"
-            class="menu-item"
-            :class="{ active: currentPage === item.key }"
-            @click="currentPage = item.key"
-          >
-            {{ item.label }}
-          </button>
+          <div v-for="group in visibleGroup" :key="group.key" class="menu-group">
+            <button class="menu-group-header" @click="toggleGroup(group.key)">
+              <span>{{ group.label }}</span>
+              <span class="menu-caret">{{ openGroup[group.key] ? '▾' : '▸' }}</span>
+            </button>  
+            <div v-if="openGroup[group.key]" class="menu-subitems">
+              <button
+              v-for="item in group.items"
+              :key="item.key"
+              class="menu-item sub"
+              :class="{active: currentPage === item.key}"
+              @click="currentPage = item.key"
+              >
+              {{ item.label }}
+              </button>
+            </div>
+          </div>
         </nav>
       </aside>
-
       <main class="content">
         <MyRequests v-if="currentPage === 'myRequests'" :token="token" :user="user" />
         <DeptApproval v-if="currentPage === 'deptApproval'" :token="token" :user="user" />
         <WarehouseFulfillment v-if="currentPage === 'warehouseFulfillment'" :token="token" :user="user" />
+        <WarehouseConfirm v-if="currentPage === 'warehouseConfirm'" :token="token" :user="user" />
       </main>
     </div>
   </div>
@@ -38,37 +47,100 @@ import Login from './Login.vue';
 import MyRequests from './MyRequests.vue';
 import DeptApproval from './DeptApproval.vue';
 import WarehouseFulfillment from './WarehouseFulfillment.vue';
+import WarehouseConfirm from './WarehouseConfirm.vue';
 
 
 export default {
   name: 'App',
-  components: { Login, MyRequests, DeptApproval, WarehouseFulfillment },
-  data() {
-    return {
+  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm},
+  data(){
+    return{
       token: localStorage.getItem('token') || null,
-      user: JSON.parse(localStorage.getItem('user') || 'null'),
-      currentPage: 'myRequests',
+      user:JSON.parse(localStorage.getItem('user') || 'null'),
+      currentPage:'myRequests',
+      openGroup: { equipmentRequest: true},
+      groups: [
+        {
+          key:'masterData',
+          label: 'Master Data Management',
+          roles: ['admin'],
+          items:[
+            {key: 'mdItems', label:'Items', built:false},
+            { key: 'mdCategories', label: 'Categories', built: false },
+            { key: 'mdUnits', label: 'Units', built: false },
+            { key: 'mdDepartments', label: 'Departments', built: false },
+            { key: 'mdBranches', label: 'Branches', built: false },
+          ],
+        },
+        {
+          key:'stockIn',
+          label:'Stock-In Management',
+          roles: ['admin', 'warehouse_staff'],
+          items:[
+            { key: 'stockInCreate', label: 'New Stock-In', built: false },
+            { key: 'stockInPending', label: 'Pending Approval', built: false },
+            { key: 'stockInApproved', label: 'Approved', built: false },
+            { key: 'stockInRejected', label: 'Rejected', built: false },
+          ],
+        },
+        {
+          key: 'equipmentRequest',
+          label:'Equiment Request',
+          roles: ['requester','dept_head','warehouse_staff','warehouse_head','admin'],
+          items: [
+            {key: 'myRequests', label:'Create Request', built:true, roles:['requester','dept_head','warehouse_staff','warehouse_head','admin']},
+            { key: 'deptApproval', label: 'Pending Approval', built: true, roles: ['dept_head', 'admin'] },
+            { key: 'warehouseFulfillment', label: 'Fulfillment', built: true, roles: ['warehouse_staff', 'admin'] },
+            { key: 'warehouseConfirm', label: 'Final Confirmation', built: true, roles: ['warehouse_head', 'admin'] },
+            { key: 'requisitionDoc', label: 'Requisition Document', built: false },
+          ],
+        },
+        {
+          key: 'reports',
+          label:'Reports',
+          roles: ['admin', 'warehouse_head'],
+          items:[
+            {key: 'stockInReport', label:'Stock-In Report', built:false },
+            {key:'stockQtyreport', label: 'Stock Quantity Report', built:false},
+          ],
+        },
+        {
+          key: 'userManagement',
+          label: 'User Management',
+          roles:['admin'],
+          items:[
+            { key: 'userRegister', label: 'Register User', built: false },
+            { key: 'userGroups', label: 'User Groups', built: false },
+          ],
+        },
+      ],
     };
   },
-  computed: {
-    menuItems() {
-      const all = [
-        { key: 'myRequests', label: 'My Requests', roles: ['requester', 'dept_head', 'warehouse_staff', 'warehouse_head', 'admin'] },
-        { key: 'deptApproval', label: 'Department Approval', roles: ['dept_head', 'admin'] },
-        { key: 'warehouseFulfillment', label: 'Warehouse Fulfillment', roles: ['warehouse_staff', 'admin'] },
-      ];
-      return all.filter((item) => item.roles.includes(this.user.role));
+
+  computed:{
+    visibleGroup() {
+      return this.groups
+      .filter((g) => g.roles.includes(this.user.role))
+      .map((g) => ({
+        ...g,
+        items: g.items.filter((it) => (it.roles || g.roles).includes(this.user.role)),
+      }))
+      .filter((g) => g.items.length > 0);
     },
   },
-  methods: {
-    handleLogin(data) {
+
+  methods:{
+    toggleGroup(key) {
+      this.openGroup[key] = !this.openGroup[key];
+    },
+    handleLogin(data){
       this.token = data.token;
       this.user = data.user;
-      localStorage.setItem('token', data.token);
+      localStorage.setItem('token',data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
       this.currentPage = 'myRequests';
     },
-    logout() {
+    logout(){
       this.token = null;
       this.user = null;
       localStorage.removeItem('token');

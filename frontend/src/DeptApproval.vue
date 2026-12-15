@@ -41,8 +41,8 @@
         <button class="btn-submit" :disabled="acting" @click="approve">
           {{ acting ? 'Working...' : 'Approve' }}
         </button>
-        <button class="btn-remove" :disabled="acting" @click="reject">Reject</button>
-        <button @click="selectedDetail = null">Close</button>
+        <button class="btn-danger" :disabled="acting" @click="reject">Reject</button>
+        <button class="btn-secondary" @click="selectedDetail = null">Close</button>
       </div>
       <p v-if="actionError" class="error-msg">{{ actionError }}</p>
     </div>
