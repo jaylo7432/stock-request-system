@@ -27,6 +27,7 @@
       <main class="content">
         <MyRequests v-if="currentPage === 'myRequests'" :token="token" :user="user" />
         <DeptApproval v-if="currentPage === 'deptApproval'" :token="token" :user="user" />
+        <WarehouseFulfillment v-if="currentPage === 'warehouseFulfillment'" :token="token" :user="user" />
       </main>
     </div>
   </div>
@@ -36,11 +37,12 @@
 import Login from './Login.vue';
 import MyRequests from './MyRequests.vue';
 import DeptApproval from './DeptApproval.vue';
+import WarehouseFulfillment from './WarehouseFulfillment.vue';
 
 
 export default {
   name: 'App',
-  components: { Login, MyRequests, DeptApproval },
+  components: { Login, MyRequests, DeptApproval, WarehouseFulfillment },
   data() {
     return {
       token: localStorage.getItem('token') || null,
@@ -53,6 +55,7 @@ export default {
       const all = [
         { key: 'myRequests', label: 'My Requests', roles: ['requester', 'dept_head', 'warehouse_staff', 'warehouse_head', 'admin'] },
         { key: 'deptApproval', label: 'Department Approval', roles: ['dept_head', 'admin'] },
+        { key: 'warehouseFulfillment', label: 'Warehouse Fulfillment', roles: ['warehouse_staff', 'admin'] },
       ];
       return all.filter((item) => item.roles.includes(this.user.role));
     },

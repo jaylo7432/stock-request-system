@@ -1,0 +1,140 @@
+<template>
+  <div class="page">
+    <h2>Warehouse Fulfillment</h2>
+    <table class="requests-table">
+      <thead>
+        <tr><th>ID</th><th>Requester</th><th>Branch</th><th>Created</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr v-for="r in pendingRequests" :key="r.id">
+          <td>{{ r.id }}</td>
+          <td>{{ r.requesterName }}</td>
+          <td>{{ r.branchName }}</td>
+          <td>{{ formatDate(r.createdAt) }}</td>
+          <td><button class="btn-view" @click="viewDetail(r.id)">Fulfill</button></td>
+        </tr>
+        <tr v-if="pendingRequests.length === 0">
+          <td colspan="5">No requests waiting for fulfillment.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div v-if="selectedDetail" class="detail-box">
+      <h3>Request #{{ selectedDetail.id }} — {{ selectedDetail.requesterName }}</h3>
+      <table>
+        <thead><tr><th>Item</th><th>Requested</th><th>Fulfill Qty</th><th>Reason (if partial)</th></tr></thead>
+        <tbody>
+          <tr v-for="line in fulfillLines" :key="line.requestItemId">
+            <td>{{ line.itemName }}</td>
+            <td>{{ line.qtyRequested }}</td>
+            <td><input type="number" min="0" :max="line.qtyRequested" v-model.number="line.qtyFulfilled" /></td>
+            <td><input type="text" v-model="line.reason" placeholder="e.g. out of stock" /></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="action-buttons">
+        <button class="btn-submit" :disabled="acting" @click="submitFulfillment">
+          {{ acting ? 'Submitting...' : 'Confirm Fulfillment' }}
+        </button>
+        <button @click="selectedDetail = null">Close</button>
+      </div>
+      <p v-if="actionError" class="error-msg">{{ actionError }}</p>
+    </div>
+  </div>
+</template>
+
+<script>
+export default {
+  name: 'WarehouseFulfillment',
+  props: {
+    token: { type: String, required: true },
+    user: { type: Object, required: true },
+  },
+  data() {
+    return {
+      allRequests: [],
+      selectedDetail: null,
+      fulfillLines: [],
+      acting: false,
+      actionError: '',
+    };
+  },
+  computed: {
+    pendingRequests() {
+      return this.allRequests.filter((r) => r.status === 'pending_fulfillment');
+    },
+  },
+  methods: {
+    async authFetch(url, options = {}) {
+      return fetch(url, {
+        ...options,
+        headers: {
+          ...(options.headers || {}),
+          Authorization: `Bearer ${this.token}`,
+        },
+      });
+    },
+    async loadRequests() {
+      const res = await this.authFetch('/api/requests');
+      const data = await res.json();
+      this.allRequests = data.rows || [];
+    },
+    formatDate(iso) {
+      if (!iso) return '';
+      return new Date(iso).toLocaleString();
+    },
+    async viewDetail(id) {
+      const res = await this.authFetch(`/api/requests/${id}`);
+      this.selectedDetail = await res.json();
+      this.fulfillLines = this.selectedDetail.items.map((it) => ({
+        requestItemId: it.requestItemId,
+        itemName: it.itemName,
+        qtyRequested: it.qtyRequested,
+        qtyFulfilled: it.qtyRequested,
+        reason: '',
+      }));
+      this.actionError = '';
+    },
+    async submitFulfillment() {
+      this.actionError = '';
+      this.acting = true;
+      try {
+        const fulfillments = this.fulfillLines.map((line) => ({
+          requestItemId: line.requestItemId,
+          qtyFulfilled: line.qtyFulfilled,
+          reason: line.reason || null,
+        }));
+        const res = await this.authFetch(`/api/requests/${this.selectedDetail.id}/fulfill`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fulfillments }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          this.actionError = data.error || 'Failed to fulfill';
+          return;
+        }
+        this.selectedDetail = null;
+        await this.loadRequests();
+      } catch (e) {
+        this.actionError = 'Could not reach the server';
+      } finally {
+        this.acting = false;
+      }
+    },
+  },
+  mounted() {
+    this.loadRequests();
+  },
+};
+</script>
+
+
+
+
+
+
+
+
+

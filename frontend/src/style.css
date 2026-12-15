@@ -231,3 +231,10 @@ body {
   gap: 8px;
   margin-top: 12px;
 }
+
+.detail-box table input[type="number"] {
+  width: 70px;
+}
+.detail-box table input[type="text"] {
+  width: 160px;
+}
