@@ -1,0 +1,105 @@
+<template>
+<div class="page">
+    <h2>Categories</h2>
+    <div class="table-toobar">
+        <label class="entries-label">
+            Show
+            <select v-model.number = "pageSize">
+                <option> :value="10">10</option>
+                <option> :value="25">25</option>
+                <option> :value="50">50</option>
+                <option> :value="9999">All</option>
+            </select>
+            entries
+        </label>
+        <div class="toobar-right">
+            <input type="text" v-model="search" placeholder="Search catrgories..." class="search-box"/> 
+            <button class="btn-submit" @click="openAddForm">+Add new</button>
+        </div>
+    </div>
+
+
+    <table class="requests-table">
+        <thead>
+            <tr><th>No.</th><th>Name</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+             <tr v-for="(c, idx) in pagedItems" :key="c.id">
+                <td>{{ (currentPageNum -1) * pageSize + idx + 1 }}</td>
+                <td>{{ c.name }}</td>
+                <td><span class="badge" :class="c.active ? 'badge-good' : 'badge-bad'">{{ c.active ? 'Active' : 'Inactive' }}</span></td>
+                <td>
+                   <button class="btn-view" @click="openEditForm(c)">Edit</button> 
+                   <button class="btn-danger" @click="confirmDelete(c)">Delete</button>
+                </td>
+            </tr>
+            <tr v-if="pageItems.lenght === 0">
+                <td colspan="4">No categories not found.</td>
+            </tr>
+        </tbody>
+    </table>
+<div class="pagination" v-if="totalPages > 1">
+      <button :disabled="currentPageNum === 1" @click="currentPageNum--">Prev</button>
+      <span>Page {{ currentPageNum }} of {{ totalPages }}</span>
+      <button :disabled="currentPageNum === totalPages" @click="currentPageNum++">Next</button>
+    </div>
+
+    <div v-if="showForm" class="modal-overlay" @click.self="closeForm">
+      <div class="modal-box">
+        <h3>{{ editingItem ? 'Edit Category' : 'Add New Category' }}</h3>
+        <form @submit.prevent="submitForm">
+          <label class="note-label">
+            Name
+            <input type="text" v-model.trim="form.name" required />
+          </label>
+          <label class="note-label">
+            Status
+            <select v-model.number="form.active">
+              <option :value="1">Active</option>
+              <option :value="0">Inactive</option>
+            </select>
+          </label>
+
+          <div class="action-buttons">
+            <button type="submit" class="btn-submit" :disabled="saving">
+              {{ saving ? 'Saving...' : 'Save' }}
+            </button>
+            <button type="button" class="btn-secondary" @click="closeForm">Cancel</button>
+          </div>
+          <p v-if="formError" class="error-msg">{{ formError }}</p>
+        </form>
+      </div>
+    </div>
+  </div>
+</template>
+
+
+<script>
+export default {
+    name: 'Categories',
+    props: {
+        token : { type: String, required:true},
+    },
+    data() {
+        return{
+            allItems: [],
+            search: '',
+            pageSize : 10,
+            currentPageNum :1,
+            showForm: false,
+            editingItem: null,
+            form : {name : '', active:1},
+            saving: false,
+            formError:'',
+        };
+    },
+    computed: {
+        filteredItems() {
+            const q = this.search.trim().toLocaleLowerCase();
+            if (!q) return this.allItems;
+            return this.allItems.filter
+        }
+    }
+}
+
+</script>

@@ -1,15 +1,14 @@
 // backend/masterdata.js
-// Generic CRUD for simple master-data tables that only have id + name.
-
+// Generic CRUD for simple master-data tables that have id + name + active.
 
 const oracledb = require('oracledb');
 const { getPool } = require('./db');
 
 const TABLES = {
-    departments : 'departments',
-    branches : 'branches',
-    units : 'item_units',
-    categories : 'item_categories',
+    departments: 'departments',
+    branches: 'branches',
+    units: 'item_units',
+    categories: 'item_categories',
 };
 
 function getTable(key) {
@@ -25,40 +24,43 @@ async function list(key) {
     const conn = await p.getConnection();
     try {
         const result = await conn.execute(
-            `SELECT id AS "id", name AS "name" FROM ${table} ORDER BY name`
+            `SELECT id AS "id", name AS "name", active AS "active" FROM ${table} ORDER BY name`
         );
         return result.rows;
-    }finally {
+    } finally {
         await conn.close();
     }
 }
 
-async function create(key, name) {
-    const table = getTable(key);
-    const p = await getPool();
-    if(!p) throw new Error('Database not available');
-    const conn = await p.getConnection();
-    try{
-        const result = await conn.execute(
-            `INSERT INTO ${table} (name) VALUES (:name) RETURNING id INTO :newId`,
-            {name, newId:{ dir: oracledb.BIND_OUT, type: oracledb.NUMBER}}
-        );
-        await conn.commit();
-        return result.outBinds.newId[0];
-    }finally {
-        await conn.close();
-    }
-}
-
-async function update(key, id, name){
+async function create(key, name, active) {
     const table = getTable(key);
     const p = await getPool();
     if (!p) throw new Error('Database not available');
     const conn = await p.getConnection();
-    try{
-        await conn.execute(`UPDATE ${table} SET name = :name WHERE id = :id`, { name, id });
+    try {
+        const result = await conn.execute(
+            `INSERT INTO ${table} (name, active) VALUES (:name, :active) RETURNING id INTO :newId`,
+            { name, active: active != null ? active : 1, newId: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER } }
+        );
         await conn.commit();
-    }finally {
+        return result.outBinds.newId[0];
+    } finally {
+        await conn.close();
+    }
+}
+
+async function update(key, id, name, active) {
+    const table = getTable(key);
+    const p = await getPool();
+    if (!p) throw new Error('Database not available');
+    const conn = await p.getConnection();
+    try {
+        await conn.execute(
+            `UPDATE ${table} SET name = :name, active = :active WHERE id = :id`,
+            { name, active: active != null ? active : 1, id }
+        );
+        await conn.commit();
+    } finally {
         await conn.close();
     }
 }
@@ -68,12 +70,12 @@ async function remove(key, id) {
     const p = await getPool();
     if (!p) throw new Error('Database not available');
     const conn = await p.getConnection();
-    try{
+    try {
         await conn.execute(`DELETE FROM ${table} WHERE id = :id`, { id });
         await conn.commit();
-  } finally {
-    await conn.close();
-  }
+    } finally {
+        await conn.close();
+    }
 }
 
 module.exports = { list, create, update, remove };

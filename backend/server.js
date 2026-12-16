@@ -130,7 +130,7 @@ async function handleRequest(req, res) {
             if (!body.name || !body.name.trim()) {
                 return sendJson(res, 400, { error: 'name is required' });
             }
-            const newId = await masterdata.create(key, body.name.trim());
+            const newId = await masterdata.create(key, body.name.trim(), body.active);
             return sendJson(res, 200, { ok: true, id: newId });
         }
 
@@ -142,7 +142,7 @@ async function handleRequest(req, res) {
             if (!body.name || !body.name.trim()) {
                 return sendJson(res, 400, { error: 'name is required' });
             }
-            await masterdata.update(key, id, body.name.trim());
+            await masterdata.update(key, id, body.name.trim(), body.active);
             return sendJson(res, 200, { ok: true });
         }
 
