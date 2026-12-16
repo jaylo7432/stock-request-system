@@ -16,19 +16,21 @@
           <div v-for="group in visibleGroup" :key="group.key" class="menu-group">
             <button class="menu-group-header" @click="toggleGroup(group.key)">
               <span>{{ group.label }}</span>
-              <span class="menu-caret">{{ openGroup[group.key] ? '▾' : '▸' }}</span>
-            </button>  
-            <div v-if="openGroup[group.key]" class="menu-subitems">
-              <button
-              v-for="item in group.items"
-              :key="item.key"
-              class="menu-item sub"
-              :class="{active: currentPage === item.key}"
-              @click="currentPage = item.key"
-              >
-              {{ item.label }}
-              </button>
-            </div>
+              <span class="menu-caret" :class="{ open: openGroup[group.key] }">▸</span>
+            </button>
+            <transition name="menu-expand">
+              <div v-if="openGroup[group.key]" class="menu-subitems">
+                <button
+                v-for="item in group.items"
+                :key="item.key"
+                class="menu-item sub"
+                :class="{active: currentPage === item.key}"
+                @click="currentPage = item.key"
+                >
+                {{ item.label }}
+                </button>
+              </div>
+            </transition>
           </div>
         </nav>
       </aside>
@@ -37,6 +39,8 @@
         <DeptApproval v-if="currentPage === 'deptApproval'" :token="token" :user="user" />
         <WarehouseFulfillment v-if="currentPage === 'warehouseFulfillment'" :token="token" :user="user" />
         <WarehouseConfirm v-if="currentPage === 'warehouseConfirm'" :token="token" :user="user" />
+        <ItemsAdmin v-if="currentPage === 'mdItems'" :token="token" />
+        <StockIn v-if="currentPage === 'stockInCreate'" :token="token" />
       </main>
     </div>
   </div>
@@ -48,11 +52,14 @@ import MyRequests from './MyRequests.vue';
 import DeptApproval from './DeptApproval.vue';
 import WarehouseFulfillment from './WarehouseFulfillment.vue';
 import WarehouseConfirm from './WarehouseConfirm.vue';
+import ItemsAdmin from './ItemsAdmin.vue';
+import StockIn from './StockIn.vue';
+
 
 
 export default {
   name: 'App',
-  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm},
+  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIntockIn},
   data(){
     return{
       token: localStorage.getItem('token') || null,

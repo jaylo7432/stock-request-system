@@ -164,14 +164,15 @@ async function handleRequest(req, res) {
         }
 
         if (req.method === 'POST' && !id) {
-            if (!requireAdmin(req, res)) return;
+            const session = requireAdmin(req, res);
+            if (!session) return;
             let body;
             try { body = JSON.parse((await readBody(req)) || '{}'); }
             catch (e) { return sendJson(res, 400, { error: 'invalid JSON body' }); }
             if (!body.name || !body.unit_id) {
                 return sendJson(res, 400, { error: 'name and unit_id are required' });
             }
-            const newId = await items.createItem(body.name.trim(), body.unit_id, body.category_id, body.min_stock_alert);
+            const newId = await items.createItem(body.name.trim(), body.unit_id, body.category_id, body.min_stock_alert, session.user.id);
             return sendJson(res, 200, { ok: true, id: newId });
         }
 
@@ -185,6 +186,16 @@ async function handleRequest(req, res) {
             }
             await items.updateItem(id, body);
             return sendJson(res, 200, { ok: true });
+        }
+
+        if (req.method === 'DELETE' && id) {
+            if (!requireAdmin(req, res)) return;
+            try {
+                await items.removeItem(id);
+                return sendJson(res, 200, { ok: true });
+            } catch (e) {
+                return sendJson(res, 400, { error: e.message || 'Failed to delete item' });
+            }
         }
     }
 

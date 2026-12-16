@@ -11,10 +11,12 @@ async function listItems() {
                     i.avg_cost AS "avgCost", i.min_stock_alert AS "minStockAlert",
                     i.active AS "active",
                     u.id AS "unitId", u.name AS "unitName",
-                    c.id AS "categoryId", c.name AS "categoryName"
+                    c.id AS "categoryId", c.name AS "categoryName",
+                    cu.full_name AS "creatorName"
              FROM items i
              LEFT JOIN item_units u ON u.id = i.unit_id
              LEFT JOIN item_categories c ON c.id = i.category_id
+             LEFT JOIN users cu ON cu.id = i.created_by
              ORDER BY i.name`
         );
         return result.rows;
@@ -23,17 +25,18 @@ async function listItems() {
     }
 }
 
-async function createItem(name, unitId, categoryId, minStockAlert) {
+async function createItem(name, unitId, categoryId, minStockAlert, createdBy) {
     const p = await getPool();
     if (!p) throw new Error('Database not available');
     const conn = await p.getConnection();
     try {
         const result = await conn.execute(
-          `INSERT INTO items (name, unit_id, category_id, min_stock_alert)
-          VALUES (:name, :unitId, :categoryId, :minStockAlert)
+          `INSERT INTO items (name, unit_id, category_id, min_stock_alert, created_by)
+          VALUES (:name, :unitId, :categoryId, :minStockAlert, :createdBy)
           RETURNING id INTO :newId`,
           {
             name, unitId, categoryId: categoryId || null, minStockAlert: minStockAlert || 0,
+            createdBy: createdBy || null,
             newId: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
           }
         );
@@ -138,4 +141,22 @@ async function listLowStockItems() {
     }
 }
 
-module.exports = { listItems, createItem, updateItem, stockIn, listStockInHistory, listLowStockItems };
+async function removeItem(id) {
+    const p = await getPool();
+    if (!p) throw new Error('Database not available');
+    const conn = await p.getConnection();
+    try {
+        await conn.execute(`DELETE FROM items WHERE id = :id`, { id });
+        await conn.commit();
+    } catch (e) {
+        await conn.rollback();
+        if (e.errorNum === 2292) {
+            throw new Error('Cannot delete this item because it has stock-in or request history.');
+        }
+        throw e;
+    } finally {
+        await conn.close();
+    }
+}
+
+module.exports = { listItems, createItem, updateItem, stockIn, listStockInHistory, listLowStockItems, removeItem };
