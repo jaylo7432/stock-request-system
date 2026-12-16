@@ -59,7 +59,7 @@ import StockIn from './StockIn.vue';
 
 export default {
   name: 'App',
-  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIntockIn},
+  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn},
   data(){
     return{
       token: localStorage.getItem('token') || null,
