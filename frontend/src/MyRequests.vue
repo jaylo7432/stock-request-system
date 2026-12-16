@@ -36,7 +36,7 @@
       <tbody>
         <tr v-for="r in myRequests" :key="r.id">
           <td>{{ r.id }}</td>
-          <td>{{ statusLabel(r.status) }}</td>
+          <td><span class="badge" :class="badgeClass(r.status)">{{ statusLabel(r.status) }}</span></td>
           <td>{{ formatDate(r.createdAt) }}</td>
           <td><button class="btn-view" @click="viewDetail(r.id)">View</button></td>
         </tr>
@@ -47,7 +47,7 @@
     </table>
 
     <div v-if="selectedDetail" class="detail-box">
-      <h3>Request #{{ selectedDetail.id }} — {{ statusLabel(selectedDetail.status) }}</h3>
+      <h3>Request #{{ selectedDetail.id }} — <span class="badge" :class="badgeClass(selectedDetail.status)">{{ statusLabel(selectedDetail.status) }}</span></h3>
       <p v-if="selectedDetail.deptRejectReason" class="error-msg">
         Rejected reason: {{ selectedDetail.deptRejectReason }}
       </p>
@@ -61,7 +61,7 @@
           </tr>
         </tbody>
       </table>
-      <button @click="selectedDetail = null">Close</button>
+      <button class="btn-secondary" @click="selectedDetail = null">Close</button>
     </div>
   </div>
 </template>
@@ -128,6 +128,11 @@ export default {
     formatDate(iso) {
       if (!iso) return '';
       return new Date(iso).toLocaleString();
+    },
+    badgeClass(status) {
+      if (status === 'completed') return 'badge-good';
+      if (status === 'rejected_by_dept') return 'badge-bad';
+      return 'badge-pending';
     },
     async viewDetail(id) {
       const res = await this.authFetch(`/api/requests/${id}`);

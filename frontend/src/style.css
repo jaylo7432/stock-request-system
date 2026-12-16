@@ -461,3 +461,62 @@ button {
   border-color: var(--brand);
   color: var(--brand);
 }
+
+.table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.entries-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.entries-label select {
+  margin: 0 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.toolbar-right {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.search-box {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13.5px;
+}
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.pagination button {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+.pagination button:disabled {
+  color: #c2c4cc;
+  cursor: not-allowed;
+}
+.requests-table td .btn-view {
+  margin-right: 6px;
+}
+
+.success-msg {
+  color: var(--good);
+  font-size: 13px;
+  margin-top: 10px;
+}
