@@ -146,10 +146,14 @@ async function handleRequest(req, res) {
             return sendJson(res, 200, { ok: true });
         }
 
-        if (req.method === 'DELETE' && id) {
+            if (req.method === 'DELETE' && id) {
             if (!requireAdmin(req, res)) return;
-            await masterdata.remove(key, id);
-            return sendJson(res, 200, { ok: true });
+            try {
+                await masterdata.remove(key, id);
+                return sendJson(res, 200, { ok: true });
+            } catch (e) {
+                return sendJson(res, 400, { error: e.message || 'Failed to delete' });
+            }
         }
     }
 

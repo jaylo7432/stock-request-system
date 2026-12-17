@@ -1,86 +1,69 @@
 <template>
   <div class="page">
-    <h2>New Stock-In</h2>
-
-    <form @submit.prevent="submitStockIn" class="new-request-form">
-      <h3>Receive Stock</h3>
-
-      <label class="note-label">
-        Item
-        <select v-model.number="selectedItemId" @change="onItemChange" required>
-          <option value="" disabled>Select item</option>
-          <option v-for="it in items" :key="it.id" :value="it.id">
-            {{ it.name }} ({{ it.unitName }}) — current: {{ it.qtyOnHand }}
-          </option>
-        </select>
-      </label>
-
-      <label class="note-label">
-        Quantity Received
-        <input type="number" min="1" v-model.number="qty" />
-      </label>
-
-      <label class="note-label">
-        Unit Cost
-        <input type="number" min="0" step="0.01" v-model.number="unitCost" />
-      </label>
-
-      <label class="note-label">
-        Note (optional)
-        <input type="text" v-model="note" />
-      </label>
-
-      <button type="submit" class="btn-submit" :disabled="submitting">
-        {{ submitting ? 'Submitting...' : 'Submit Stock-In' }}
-      </button>
-      <p v-if="formError" class="error-msg">{{ formError }}</p>
-      <p v-if="successMsg" class="success-msg">{{ successMsg }}</p>
-    </form>
-
-    <h3 v-if="selectedItemId">Stock-In History — {{ selectedItemName }}</h3>
-    <table class="requests-table" v-if="selectedItemId">
+    <h2>Warehouse Fulfillment</h2>
+    <table class="requests-table">
       <thead>
-        <tr><th>Date</th><th>Qty</th><th>Unit Cost</th><th>Received By</th><th>Note</th></tr>
+        <tr><th>ID</th><th>Requester</th><th>Branch</th><th>Created</th><th></th></tr>
       </thead>
       <tbody>
-        <tr v-for="h in history" :key="h.id">
-          <td>{{ formatDate(h.receivedDate) }}</td>
-          <td>{{ h.qty }}</td>
-          <td>{{ h.unitCost }}</td>
-          <td>{{ h.receivedByName || '-' }}</td>
-          <td>{{ h.note || '-' }}</td>
+        <tr v-for="r in pendingRequests" :key="r.id">
+          <td>{{ r.id }}</td>
+          <td>{{ r.requesterName }}</td>
+          <td>{{ r.branchName }}</td>
+          <td>{{ formatDate(r.createdAt) }}</td>
+          <td><button class="btn-view" @click="viewDetail(r.id)">Fulfill</button></td>
         </tr>
-        <tr v-if="history.length === 0">
-          <td colspan="5">No stock-in history yet for this item.</td>
+        <tr v-if="pendingRequests.length === 0">
+          <td colspan="5">No requests waiting for fulfillment.</td>
         </tr>
       </tbody>
     </table>
+
+    <div v-if="selectedDetail" class="detail-box">
+      <h3>Request #{{ selectedDetail.id }} — {{ selectedDetail.requesterName }}</h3>
+      <table>
+        <thead><tr><th>Item</th><th>Requested</th><th>Fulfill Qty</th><th>Reason (if partial)</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr v-for="line in fulfillLines" :key="line.requestItemId">
+            <td>{{ line.itemName }}</td>
+            <td>{{ line.qtyRequested }}</td>
+            <td><input type="number" min="0" :max="line.qtyRequested" v-model.number="line.qtyFulfilled" /></td>
+            <td><input type="text" v-model="line.reason" placeholder="e.g. out of stock" /></td>
+            <td><span class="badge" :class="lineBadgeClass(line)">{{ lineBadgeText(line) }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="action-buttons">
+        <button class="btn-submit" :disabled="acting" @click="submitFulfillment">
+          {{ acting ? 'Submitting...' : 'Confirm Fulfillment' }}
+        </button>
+        <button class="btn-secondary" @click="selectedDetail = null">Close</button>
+      </div>
+      <p v-if="actionError" class="error-msg">{{ actionError }}</p>
+    </div>
   </div>
 </template>
 
 <script>
 export default {
-  name: 'StockIn',
+  name: 'WarehouseFulfillment',
   props: {
     token: { type: String, required: true },
+    user: { type: Object, required: true },
   },
   data() {
     return {
-      items: [],
-      selectedItemId: '',
-      qty: 1,
-      unitCost: 0,
-      note: '',
-      submitting: false,
-      formError: '',
-      successMsg: '',
-      history: [],
+      allRequests: [],
+      selectedDetail: null,
+      fulfillLines: [],
+      acting: false,
+      actionError: '',
     };
   },
   computed: {
-    selectedItemName() {
-      const it = this.items.find((i) => i.id === this.selectedItemId);
-      return it ? it.name : '';
+    pendingRequests() {
+      return this.allRequests.filter((r) => r.status === 'pending_fulfillment');
     },
   },
   methods: {
@@ -93,64 +76,76 @@ export default {
         },
       });
     },
-    async loadItems() {
-      const res = await this.authFetch('/api/items');
+    async loadRequests() {
+      const res = await this.authFetch('/api/requests');
       const data = await res.json();
-      this.items = data.rows || [];
-    },
-    async onItemChange() {
-      this.history = [];
-      if (!this.selectedItemId) return;
-      const res = await this.authFetch(`/api/items/${this.selectedItemId}/stock-in`);
-      const data = await res.json();
-      this.history = data.rows || [];
+      this.allRequests = data.rows || [];
     },
     formatDate(iso) {
       if (!iso) return '';
       return new Date(iso).toLocaleString();
     },
-    async submitStockIn() {
-      this.formError = '';
-      this.successMsg = '';
-      if (!this.selectedItemId) {
-        this.formError = 'Please select an item.';
-        return;
-      }
-      if (!this.qty || this.qty <= 0) {
-        this.formError = 'Quantity must be greater than 0.';
-        return;
-      }
-      if (this.unitCost == null || this.unitCost < 0) {
-        this.formError = 'Unit cost must be 0 or more.';
-        return;
-      }
-      this.submitting = true;
+    lineBadgeClass(line) {
+      if (line.qtyFulfilled >= line.qtyRequested && line.qtyFulfilled > 0) return 'badge-good';
+      if (line.qtyFulfilled > 0) return 'badge-pending';
+      return 'badge-bad';
+    },
+    lineBadgeText(line) {
+      if (line.qtyFulfilled >= line.qtyRequested && line.qtyFulfilled > 0) return 'Full';
+      if (line.qtyFulfilled > 0) return 'Partial';
+      return 'None';
+    },
+    async viewDetail(id) {
+      const res = await this.authFetch(`/api/requests/${id}`);
+      this.selectedDetail = await res.json();
+      this.fulfillLines = this.selectedDetail.items.map((it) => ({
+        requestItemId: it.requestItemId,
+        itemName: it.itemName,
+        qtyRequested: it.qtyRequested,
+        qtyFulfilled: it.qtyRequested,
+        reason: '',
+      }));
+      this.actionError = '';
+    },
+    async submitFulfillment() {
+      this.actionError = '';
+      this.acting = true;
       try {
-        const res = await this.authFetch(`/api/items/${this.selectedItemId}/stock-in`, {
+        const fulfillments = this.fulfillLines.map((line) => ({
+          requestItemId: line.requestItemId,
+          qtyFulfilled: line.qtyFulfilled,
+          reason: line.reason || null,
+        }));
+        const res = await this.authFetch(`/api/requests/${this.selectedDetail.id}/fulfill`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ qty: this.qty, unit_cost: this.unitCost, note: this.note }),
+          body: JSON.stringify({ fulfillments }),
         });
         const data = await res.json();
         if (!data.ok) {
-          this.formError = data.error || 'Failed to submit stock-in';
+          this.actionError = data.error || 'Failed to fulfill';
           return;
         }
-        this.successMsg = `Done. New qty on hand: ${data.qtyOnHand}, new avg cost: ${data.avgCost}`;
-        this.qty = 1;
-        this.unitCost = 0;
-        this.note = '';
-        await this.loadItems();
-        await this.onItemChange();
+        this.selectedDetail = null;
+        await this.loadRequests();
       } catch (e) {
-        this.formError = 'Could not reach the server';
+        this.actionError = 'Could not reach the server';
       } finally {
-        this.submitting = false;
+        this.acting = false;
       }
     },
   },
   mounted() {
-    this.loadItems();
+    this.loadRequests();
   },
 };
 </script>
+
+
+
+
+
+
+
+
+
