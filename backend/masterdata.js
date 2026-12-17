@@ -73,6 +73,12 @@ async function remove(key, id) {
     try {
         await conn.execute(`DELETE FROM ${table} WHERE id = :id`, { id });
         await conn.commit();
+    } catch (e) {
+        await conn.rollback();
+        if (e.errorNum === 2292) {
+            throw new Error('Cannot delete this item because it is still in use.');
+        }
+        throw e;
     } finally {
         await conn.close();
     }

@@ -41,6 +41,8 @@
         <WarehouseConfirm v-if="currentPage === 'warehouseConfirm'" :token="token" :user="user" />
         <ItemsAdmin v-if="currentPage === 'mdItems'" :token="token" />
         <StockIn v-if="currentPage === 'stockInCreate'" :token="token" />
+        <Categories v-if="currentPage === 'mdCategories'" :token="token" />
+        <Units v-if="currentPage === 'mdUnits'" :token="token" />
       </main>
     </div>
   </div>
@@ -54,12 +56,14 @@ import WarehouseFulfillment from './WarehouseFulfillment.vue';
 import WarehouseConfirm from './WarehouseConfirm.vue';
 import ItemsAdmin from './ItemsAdmin.vue';
 import StockIn from './StockIn.vue';
+import Categories from './Categories.vue';
+import Units from './Units.vue';
 
 
 
 export default {
   name: 'App',
-  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn},
+  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn,Categories,Units},
   data(){
     return{
       token: localStorage.getItem('token') || null,
