@@ -51,46 +51,49 @@
       <button :disabled="currentPageNum === totalPages" @click="currentPageNum++">Next</button>
     </div>
 
-    <div v-if="showForm" class="detail-box">
-      <h3>{{ editingItem ? 'Edit Item' : 'Add New Item' }}</h3>
-      <form @submit.prevent="submitForm">
-        <label class="note-label">
-          Name
-          <input type="text" v-model.trim="form.name" required />
-        </label>
-        <label class="note-label">
-          Category
-          <select v-model.number="form.category_id">
-            <option :value="null">None</option>
-            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-        </label>
-        <label class="note-label">
-          Unit
-          <select v-model.number="form.unit_id" required>
-            <option value="" disabled>Select unit</option>
-            <option v-for="u in units" :key="u.id" :value="u.id">{{ u.name }}</option>
-          </select>
-        </label>
-        <label class="note-label">
-          Min Stock Alert
-          <input type="number" min="0" v-model.number="form.min_stock_alert" />
-        </label>
-        <label class="note-label" v-if="editingItem">
-          <input type="checkbox" v-model="form.active" /> Active
-        </label>
+        <div v-if="showForm" class="modal-overlay" @click.self="closeForm">
+      <div class="modal-box">
+        <h3>{{ editingItem ? 'Edit Item' : 'Add New Item' }}</h3>
+        <form @submit.prevent="submitForm">
+          <label class="note-label">
+            Name
+            <input type="text" v-model.trim="form.name" required />
+          </label>
+          <label class="note-label">
+            Category
+            <select v-model.number="form.category_id">
+              <option :value="null">None</option>
+              <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+            </select>
+          </label>
+          <label class="note-label">
+            Unit
+            <select v-model.number="form.unit_id" required>
+              <option value="" disabled>Select unit</option>
+              <option v-for="u in units" :key="u.id" :value="u.id">{{ u.name }}</option>
+            </select>
+          </label>
+          <label class="note-label">
+            Min Stock Alert
+            <input type="number" min="0" v-model.number="form.min_stock_alert" />
+          </label>
+          <label class="note-label" v-if="editingItem">
+            <input type="checkbox" v-model="form.active" /> Active
+          </label>
 
-        <div class="action-buttons">
-          <button type="submit" class="btn-submit" :disabled="saving">
-            {{ saving ? 'Saving...' : 'Save' }}
-          </button>
-          <button type="button" class="btn-secondary" @click="closeForm">Cancel</button>
-        </div>
-        <p v-if="formError" class="error-msg">{{ formError }}</p>
-      </form>
+          <div class="action-buttons">
+            <button type="submit" class="btn-submit" :disabled="saving">
+              {{ saving ? 'Saving...' : 'Save' }}
+            </button>
+            <button type="button" class="btn-secondary" @click="closeForm">Cancel</button>
+          </div>
+          <p v-if="formError" class="error-msg">{{ formError }}</p>
+        </form>
+      </div>
     </div>
   </div>
 </template>
+
 
 <script>
 export default {

@@ -1,5 +1,6 @@
 <template>
     <div class="login-box">
+        <img src="/logo.jpg" alt="LaoViet Bank" class="login-logo" />
         <h1>Stock Request System</h1>
         <form @submit.prevent="submit">
             <label>

@@ -19,28 +19,32 @@
       </tbody>
     </table>
 
-    <div v-if="selectedDetail" class="detail-box">
-      <h3>Request #{{ selectedDetail.id }} — {{ selectedDetail.requesterName }}</h3>
-      <table>
-        <thead><tr><th>Item</th><th>Requested</th><th>Fulfill Qty</th><th>Reason (if partial)</th><th>Status</th></tr></thead>
-        <tbody>
-          <tr v-for="line in fulfillLines" :key="line.requestItemId">
-            <td>{{ line.itemName }}</td>
-            <td>{{ line.qtyRequested }}</td>
-            <td><input type="number" min="0" :max="line.qtyRequested" v-model.number="line.qtyFulfilled" /></td>
-            <td><input type="text" v-model="line.reason" placeholder="e.g. out of stock" /></td>
-            <td><span class="badge" :class="lineBadgeClass(line)">{{ lineBadgeText(line) }}</span></td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-if="selectedDetail" class="modal-overlay" @click.self="selectedDetail = null">
+      <div class="modal-box modal-box-wide">
+        <div class="modal-header">
+          <h3>Request #{{ selectedDetail.id }} — {{ selectedDetail.requesterName }}</h3>
+        </div>
+        <table>
+          <thead><tr><th>Item</th><th>Requested</th><th>Fulfill Qty</th><th>Reason (if partial)</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr v-for="line in fulfillLines" :key="line.requestItemId">
+              <td>{{ line.itemName }}</td>
+              <td>{{ line.qtyRequested }}</td>
+              <td><input type="number" min="0" :max="line.qtyRequested" v-model.number="line.qtyFulfilled" /></td>
+              <td><input type="text" v-model="line.reason" placeholder="e.g. out of stock" /></td>
+              <td><span class="badge" :class="lineBadgeClass(line)">{{ lineBadgeText(line) }}</span></td>
+            </tr>
+          </tbody>
+        </table>
 
-      <div class="action-buttons">
-        <button class="btn-submit" :disabled="acting" @click="submitFulfillment">
-          {{ acting ? 'Submitting...' : 'Confirm Fulfillment' }}
-        </button>
-        <button class="btn-secondary" @click="selectedDetail = null">Close</button>
+        <div class="action-buttons">
+          <button class="btn-submit" :disabled="acting" @click="submitFulfillment">
+            {{ acting ? 'Submitting...' : 'Confirm Fulfillment' }}
+          </button>
+          <button class="btn-secondary" @click="selectedDetail = null">Close</button>
+        </div>
+        <p v-if="actionError" class="error-msg">{{ actionError }}</p>
       </div>
-      <p v-if="actionError" class="error-msg">{{ actionError }}</p>
     </div>
   </div>
 </template>
