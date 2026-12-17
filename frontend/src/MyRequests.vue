@@ -46,22 +46,32 @@
       </tbody>
     </table>
 
-    <div v-if="selectedDetail" class="detail-box">
-      <h3>Request #{{ selectedDetail.id }} — <span class="badge" :class="badgeClass(selectedDetail.status)">{{ statusLabel(selectedDetail.status) }}</span></h3>
-      <p v-if="selectedDetail.deptRejectReason" class="error-msg">
-        Rejected reason: {{ selectedDetail.deptRejectReason }}
-      </p>
-      <table>
-        <thead><tr><th>Item</th><th>Requested</th><th>Fulfilled</th></tr></thead>
-        <tbody>
-          <tr v-for="it in selectedDetail.items" :key="it.requestItemId">
-            <td>{{ it.itemName }}</td>
-            <td>{{ it.qtyRequested }}</td>
-            <td>{{ it.qtyFulfilled }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <button class="btn-secondary" @click="selectedDetail = null">Close</button>
+    <div v-if="selectedDetail" class="modal-overlay" @click.self="selectedDetail = null">
+      <div class="modal-box modal-box-wide">
+        <div class="modal-header">
+          <h3>Request #{{ selectedDetail.id }}</h3>
+          <span class="badge" :class="badgeClass(selectedDetail.status)">{{ statusLabel(selectedDetail.status) }}</span>
+        </div>
+
+        <p v-if="selectedDetail.deptRejectReason" class="error-msg">
+          Rejected reason: {{ selectedDetail.deptRejectReason }}
+        </p>
+
+        <table>
+          <thead><tr><th>Item</th><th>Requested</th><th>Fulfilled</th></tr></thead>
+          <tbody>
+            <tr v-for="it in selectedDetail.items" :key="it.requestItemId">
+              <td>{{ it.itemName }}</td>
+              <td>{{ it.qtyRequested }}</td>
+              <td>{{ it.qtyFulfilled }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="action-buttons">
+          <button class="btn-secondary" @click="selectedDetail = null">Close</button>
+        </div>
+      </div>
     </div>
   </div>
 </template>

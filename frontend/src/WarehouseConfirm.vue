@@ -20,27 +20,31 @@
       </tbody>
     </table>
 
-    <div v-if="selectedDetail" class="detail-box">
-      <h3>Request #{{ selectedDetail.id }} — {{ selectedDetail.requesterName }}</h3>
-      <table>
-        <thead><tr><th>Item</th><th>Requested</th><th>Fulfilled</th><th>Status</th></tr></thead>
-        <tbody>
-          <tr v-for="it in selectedDetail.items" :key="it.requestItemId">
-            <td>{{ it.itemName }}</td>
-            <td>{{ it.qtyRequested }}</td>
-            <td>{{ it.qtyFulfilled }}</td>
-            <td><span class="badge" :class="lineBadgeClass(it)">{{ lineBadgeText(it) }}</span></td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-if="selectedDetail" class="modal-overlay" @click.self="selectedDetail = null">
+      <div class="modal-box modal-box-wide">
+        <div class="modal-header">
+          <h3>Request #{{ selectedDetail.id }} — {{ selectedDetail.requesterName }}</h3>
+        </div>
+        <table>
+          <thead><tr><th>Item</th><th>Requested</th><th>Fulfilled</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr v-for="it in selectedDetail.items" :key="it.requestItemId">
+              <td>{{ it.itemName }}</td>
+              <td>{{ it.qtyRequested }}</td>
+              <td>{{ it.qtyFulfilled }}</td>
+              <td><span class="badge" :class="lineBadgeClass(it)">{{ lineBadgeText(it) }}</span></td>
+            </tr>
+          </tbody>
+        </table>
 
-      <div class="action-buttons">
-        <button class="btn-submit" :disabled="acting" @click="confirm">
-          {{ acting ? 'Confirming...' : 'Confirm' }}
-        </button>
-        <button class="btn-secondary" @click="selectedDetail = null">Close</button>
+        <div class="action-buttons">
+          <button class="btn-submit" :disabled="acting" @click="confirm">
+            {{ acting ? 'Confirming...' : 'Confirm' }}
+          </button>
+          <button class="btn-secondary" @click="selectedDetail = null">Close</button>
+        </div>
+        <p v-if="actionError" class="error-msg">{{ actionError }}</p>
       </div>
-      <p v-if="actionError" class="error-msg">{{ actionError }}</p>
     </div>
   </div>
 </template>

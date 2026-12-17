@@ -4,9 +4,11 @@
   --bg: #f1f2f6;
   --surface: #ffffff;
   --line: #e3e5ec;
-  --brand: #232a3d;
-  --brand-ink: #fbfbfc;
-  --accent: #e2a33d;
+  --brand: #1b4fa0;
+  --brand-dark: #123a7c;
+  --brand-darker: #081c42;
+  --brand-ink: #ffffff;
+  --accent: #e2231a;
   --good: #2f9e63;
   --good-bg: #e4f6ec;
   --bad: #c6433a;
@@ -19,7 +21,8 @@
   --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
 }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; 
+}
 
 body {
   margin: 0;
@@ -34,7 +37,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--brand);
+  background: radial-gradient(circle at 50% 0%, var(--brand) 0%, var(--brand-dark) 55%, var(--brand-darker) 100%);
+  padding: 20px;
 }
 
 .app-root {
@@ -44,13 +48,39 @@ body {
 }
 
 .topbar {
-  background: var(--brand);
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
   color: var(--brand-ink);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 24px;
+  padding: 12px 24px;
   border-bottom: 3px solid var(--accent);
+}
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.topbar-logo {
+  height: 75px;
+  width: auto;
+  display: block;
+  border-radius: 3px;
+  background: #ffffff;
+  padding: 4px 5px;
+  
+}
+.topbar-title {
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: 0.2px;
+  
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
 }
 .btn-logout {
   background: transparent;
@@ -273,10 +303,12 @@ button {
   cursor: pointer;
   font-size: 13.5px;
   font-weight: 600;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 .btn-submit:hover {
-  background: #323c54;
+  background: var(--brand-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(27, 79, 160, 0.25);
 }
 .btn-submit:disabled {
   background: #aab0bd;
@@ -294,17 +326,22 @@ button {
   margin-top: 14px;
 }
 
+
+
 .requests-table,
-.detail-box table {
+.detail-box table,
+.modal-box table {
   width: 100%;
   border-collapse: collapse;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   overflow: hidden;
+  margin: 4px 0 18px;
 }
 .requests-table th,
-.detail-box table th {
+.detail-box table th,
+.modal-box table th {
   text-align: left;
   font-size: 11.5px;
   color: var(--muted);
@@ -314,15 +351,20 @@ button {
   border-bottom: 1px solid var(--line);
 }
 .requests-table td,
-.detail-box table td {
+.detail-box table td,
+.modal-box table td {
   padding: 11px 14px;
   border-bottom: 1px solid var(--line);
   font-size: 13.5px;
 }
 .requests-table tbody tr:last-child td,
-.detail-box table tbody tr:last-child td {
+.detail-box table tbody tr:last-child td,
+.modal-box table tbody tr:last-child td {
   border-bottom: none;
 }
+
+
+
 .requests-table tbody tr:hover {
   background: var(--bg);
 }
@@ -347,11 +389,13 @@ button {
   color: var(--bad);
 }
 
-.detail-box table input[type='number'] {
+.detail-box table input[type='number'],
+.modal-box table input[type='number'] {
   width: 70px;
   font-family: var(--font-mono);
 }
-.detail-box table input[type='text'] {
+.detail-box table input[type='text'],
+.modal-box table input[type='text'] {
   width: 160px;
 }
 
@@ -371,20 +415,29 @@ button {
 
 .login-box {
   background: var(--surface);
-  width: 360px;
-  padding: 40px 36px;
-  border-radius: var(--radius-md);
-  border-top: 4px solid var(--accent);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  width: 380px;
+  max-width: 100%;
+  padding: 44px 36px 36px;
+  border-radius: 14px;
+  border-top: 5px solid var(--accent);
+  box-shadow: 0 24px 70px rgba(5, 15, 40, 0.45);
+  text-align: center;
+}
+.login-logo {
+  width: 160px;
+  max-width: 70%;
+  margin: 0 auto 20px;
+  display: block;
 }
 .login-box h1 {
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   margin: 0 0 28px;
-  color: var(--ink);
+  color: var(--muted);
 }
 .login-box label {
   display: block;
+  text-align: left;
   font-size: 13px;
   color: var(--muted);
   font-weight: 600;
@@ -404,22 +457,24 @@ button {
 .login-box label input:focus {
   outline: none;
   border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(27, 79, 160, 0.15);
 }
 .login-box button[type='submit'] {
   width: 100%;
   background: var(--brand);
   color: var(--brand-ink);
   border: none;
-  padding: 11px;
-  border-radius: var(--radius-sm);
+  padding: 12px;
+  border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   margin-top: 6px;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 .login-box button[type='submit']:hover {
-  background: #323c54;
+  background: var(--brand-dark);
+  transform: translateY(-1px);
 }
 .login-box button[type='submit']:disabled {
   background: #aab0bd;
@@ -541,4 +596,76 @@ button {
 }
 .modal-box h3 {
   margin-top: 0;
+}
+.modal-box-wide {
+  width: 640px;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.modal-header h3 {
+  margin: 0;
+}
+
+.fade-page-enter-active,
+.fade-page-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.fade-page-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.fade-page-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@keyframes pulse-pending {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.badge-pending {
+  animation: pulse-pending 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge-pending {
+    animation: none;
+  }
+  .fade-page-enter-active,
+  .fade-page-leave-active,
+  .btn-submit,
+  .login-box button[type='submit'] {
+    transition: none;
+  }
+}
+
+
+.action-buttons .btn-submit,
+.action-buttons .btn-danger,
+.action-buttons .btn-secondary {
+  margin-top: 0;
+  padding: 9px 18px;
+  font-size: 13.5px;
+  min-height: 38px;
+}
+
+.modal-box h3 {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.modal-header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.note-label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

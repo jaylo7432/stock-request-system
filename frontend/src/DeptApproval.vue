@@ -20,31 +20,35 @@
       </tbody>
     </table>
 
-    <div v-if="selectedDetail" class="detail-box">
-      <h3>Request #{{ selectedDetail.id }} — {{ selectedDetail.requesterName }}</h3>
-      <table>
-        <thead><tr><th>Item</th><th>Requested</th></tr></thead>
-        <tbody>
-          <tr v-for="it in selectedDetail.items" :key="it.requestItemId">
-            <td>{{ it.itemName }}</td>
-            <td>{{ it.qtyRequested }}</td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-if="selectedDetail" class="modal-overlay" @click.self="selectedDetail = null">
+      <div class="modal-box modal-box-wide">
+        <div class="modal-header">
+          <h3>Request #{{ selectedDetail.id }} — {{ selectedDetail.requesterName }}</h3>
+        </div>
+        <table>
+          <thead><tr><th>Item</th><th>Requested</th></tr></thead>
+          <tbody>
+            <tr v-for="it in selectedDetail.items" :key="it.requestItemId">
+              <td>{{ it.itemName }}</td>
+              <td>{{ it.qtyRequested }}</td>
+            </tr>
+          </tbody>
+        </table>
 
-      <label class="note-label">
-        Reject reason (required if rejecting)
-        <input type="text" v-model="rejectReason" />
-      </label>
+        <label class="note-label">
+          Reject reason (required if rejecting)
+          <input type="text" v-model="rejectReason" />
+        </label>
 
-      <div class="action-buttons">
-        <button class="btn-submit" :disabled="acting" @click="approve">
-          {{ acting ? 'Working...' : 'Approve' }}
-        </button>
-        <button class="btn-danger" :disabled="acting" @click="reject">Reject</button>
-        <button class="btn-secondary" @click="selectedDetail = null">Close</button>
+        <div class="action-buttons">
+          <button class="btn-submit" :disabled="acting" @click="approve">
+            {{ acting ? 'Working...' : 'Approve' }}
+          </button>
+          <button class="btn-danger" :disabled="acting" @click="reject">Reject</button>
+          <button class="btn-secondary" @click="selectedDetail = null">Close</button>
+        </div>
+        <p v-if="actionError" class="error-msg">{{ actionError }}</p>
       </div>
-      <p v-if="actionError" class="error-msg">{{ actionError }}</p>
     </div>
   </div>
 </template>

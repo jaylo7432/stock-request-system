@@ -5,8 +5,14 @@
 
   <div v-else class="app-root">
     <div class="topbar">
-      <span>Logged in as {{ user.displayName || user.username }} ({{ user.role }})</span>
-      <button class="btn-logout" @click="logout">Log out</button>
+      <div class="topbar-brand">
+        <img src="/logo.jpg" alt="LaoViet Bank" class="topbar-logo" />
+        <span class="topbar-title">Stock Request System</span>
+      </div>
+      <div class="topbar-right">
+        <span>Logged in as {{ user.displayName || user.username }} ({{ user.role }})</span>
+        <button class="btn-logout" @click="logout">Log out</button>
+      </div>
     </div>
 
     <div class="app-shell">
@@ -35,14 +41,17 @@
         </nav>
       </aside>
       <main class="content">
-        <MyRequests v-if="currentPage === 'myRequests'" :token="token" :user="user" />
-        <DeptApproval v-if="currentPage === 'deptApproval'" :token="token" :user="user" />
-        <WarehouseFulfillment v-if="currentPage === 'warehouseFulfillment'" :token="token" :user="user" />
-        <WarehouseConfirm v-if="currentPage === 'warehouseConfirm'" :token="token" :user="user" />
-        <ItemsAdmin v-if="currentPage === 'mdItems'" :token="token" />
-        <StockIn v-if="currentPage === 'stockInCreate'" :token="token" />
-        <Categories v-if="currentPage === 'mdCategories'" :token="token" />
-        <Units v-if="currentPage === 'mdUnits'" :token="token" />
+        <transition name="fade-page" mode="out-in">
+          <MyRequests v-if="currentPage === 'myRequests'" key="myRequests" :token="token" :user="user" />
+          <DeptApproval v-else-if="currentPage === 'deptApproval'" key="deptApproval" :token="token" :user="user" />
+          <WarehouseFulfillment v-else-if="currentPage === 'warehouseFulfillment'" key="warehouseFulfillment" :token="token" :user="user" />
+          <WarehouseConfirm v-else-if="currentPage === 'warehouseConfirm'" key="warehouseConfirm" :token="token" :user="user" />
+          <ItemsAdmin v-else-if="currentPage === 'mdItems'" key="mdItems" :token="token" />
+          <StockIn v-else-if="currentPage === 'stockInCreate'" key="stockInCreate" :token="token" />
+          <Categories v-else-if="currentPage === 'mdCategories'" key="mdCategories" :token="token" />
+          <Units v-else-if="currentPage === 'mdUnits'" key="mdUnits" :token="token" />
+          <div v-else key="blank"></div>
+        </transition>
       </main>
     </div>
   </div>
@@ -161,4 +170,3 @@ export default {
 };
 </script>
 
-asdddddddddddddddddddddddddddddddddddddd
