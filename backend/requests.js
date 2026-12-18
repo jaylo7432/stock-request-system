@@ -62,37 +62,57 @@ async function getRequestById(requestId){
     if (!p) return null;
     const conn = await p.getConnection();
     try{
-        const headResult = await conn.execute(
 
+        const headResult = await conn.execute(
              `SELECT r.id AS "id", r.status AS "status", r.note AS "note",
                      r.created_at AS "createdAt", r.requester_id AS "requesterId",
                      u.full_name AS "requesterName", b.name AS "branchName",
-                     r.dept_reject_reason AS "deptRejectReason"
+                     d.name AS "departmentName",
+                     r.dept_reject_reason AS "deptRejectReason",
+                     r.dept_approved_by AS "deptApprovedBy",
+                     da.full_name AS "deptApprovedByName",
+                     r.dept_approved_at AS "deptApprovedAt",
+                     r.warehouse_confirmed_by AS "warehouseConfirmedBy",
+                     wc.full_name AS "warehouseConfirmedByName",
+                     r.warehouse_confirmed_at AS "warehouseConfirmedAt"
               FROM requests r
               LEFT JOIN users u ON u.id = r.requester_id
               LEFT JOIN branches b ON b.id = r.branch_id
-                            WHERE r.id = :requestId`,
+              LEFT JOIN departments d ON d.id = u.department_id
+              LEFT JOIN users da ON da.id = r.dept_approved_by
+              LEFT JOIN users wc ON wc.id = r.warehouse_confirmed_by
+              WHERE r.id = :requestId`,
             { requestId }
         );
+
         if(!headResult.rows.length) return null;
         const request = headResult.rows[0];
 
-        const itemResult = await conn.execute(
+                const itemResult = await conn.execute(
 
             `SELECT ri.id AS "requestItemId", ri.item_id AS "itemId", i.name AS "itemName",
                      ri.qty_requested AS "qtyRequested",
-                     NVL(f.total_fulfilled, 0) AS "qtyFulfilled"
+                     NVL(f.total_fulfilled, 0) AS "qtyFulfilled",
+                     f.reason_text AS "reason",
+                     fb.full_name AS "fulfilledByName",
+                     f.fulfilled_at AS "fulfilledAt"
               FROM request_items ri
               JOIN items i ON i.id = ri.item_id
               LEFT JOIN (
-                 SELECT request_item_id, SUM(qty_fulfilled) AS total_fulfilled
-                 FROM request_item_fulfillment
-                GROUP BY request_item_id
+                 SELECT request_item_id,
+                        SUM(qty_fulfilled) AS total_fulfilled,
+                        MAX(reason) AS reason_text,
+                        MAX(fulfilled_by) AS fulfilled_by,
+                        MAX(fulfilled_at) AS fulfilled_at
+                   FROM request_item_fulfillment
+                  GROUP BY request_item_id
               ) f ON f.request_item_id = ri.id
+              LEFT JOIN users fb ON fb.id = f.fulfilled_by
               WHERE ri.request_id = :requestId
               ORDER BY ri.id`,
               {requestId}
         );
+        
         request.items = itemResult.rows;
         return request;
     } finally {
