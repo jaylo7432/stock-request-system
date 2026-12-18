@@ -50,6 +50,7 @@
           <StockIn v-else-if="currentPage === 'stockInCreate'" key="stockInCreate" :token="token" />
           <Categories v-else-if="currentPage === 'mdCategories'" key="mdCategories" :token="token" />
           <Units v-else-if="currentPage === 'mdUnits'" key="mdUnits" :token="token" />
+          <RequisitionDoc v-else-if="currentPage === 'requisitionDoc'" key="requisitionDoc" :token="token" />
           <div v-else key="blank"></div>
         </transition>
       </main>
@@ -67,12 +68,13 @@ import ItemsAdmin from './ItemsAdmin.vue';
 import StockIn from './StockIn.vue';
 import Categories from './Categories.vue';
 import Units from './Units.vue';
+import RequisitionDoc from './RequisitionDoc.vue';
 
 
 
 export default {
   name: 'App',
-  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn,Categories,Units},
+  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn,Categories,Units,RequisitionDoc},
   data(){
     return{
       token: localStorage.getItem('token') || null,
