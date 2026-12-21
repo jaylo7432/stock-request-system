@@ -40,18 +40,19 @@
     <h3 v-if="selectedItemId">Stock-In History — {{ selectedItemName }}</h3>
     <table class="requests-table" v-if="selectedItemId">
       <thead>
-        <tr><th>Date</th><th>Qty</th><th>Unit Cost</th><th>Received By</th><th>Note</th></tr>
+        <tr><th>Date</th><th>Qty</th><th>Unit Cost</th><th>Status</th><th>Received By</th><th>Note</th></tr>
       </thead>
       <tbody>
         <tr v-for="h in history" :key="h.id">
           <td>{{ formatDate(h.receivedDate) }}</td>
           <td>{{ h.qty }}</td>
           <td>{{ h.unitCost }}</td>
+          <td>{{ statusLabel(h.status) }}</td>
           <td>{{ h.receivedByName || '-' }}</td>
-          <td>{{ h.note || '-' }}</td>
+          <td>{{ h.status === 'rejected' ? (h.rejectReason || '-') : (h.note || '-') }}</td>
         </tr>
         <tr v-if="history.length === 0">
-          <td colspan="5">No stock-in history yet for this item.</td>
+          <td colspan="6">No stock-in history yet for this item.</td>
         </tr>
       </tbody>
     </table>
@@ -109,6 +110,10 @@ export default {
       if (!iso) return '';
       return new Date(iso).toLocaleString();
     },
+    statusLabel(status) {
+      const map = { pending_approval: 'Pending approval', approved: 'Approved', rejected: 'Rejected' };
+      return map[status] || status;
+    },
     async submitStockIn() {
       this.formError = '';
       this.successMsg = '';
@@ -136,7 +141,7 @@ export default {
           this.formError = data.error || 'Failed to submit stock-in';
           return;
         }
-        this.successMsg = `Done. New qty on hand: ${data.qtyOnHand}, new avg cost: ${data.avgCost}`;
+        this.successMsg = `Stock-in submitted (batch #${data.id}). Waiting for warehouse head approval — quantity will update once approved.`;
         this.qty = 1;
         this.unitCost = 0;
         this.note = '';

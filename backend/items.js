@@ -67,34 +67,102 @@ async function updateItem(id, fields) {
     }
 }
 
-async function stockIn(itemId, qty, unitCost, note, userId) {
+async function createStockIn(itemId, qty, unitCost, note, userId) {
+    const p = await getPool();
+    if(!p) throw new Error('Database is not available');
+    const conn = await p.getConnection();
+    try{
+        const itemResult = await conn.execute(
+            `SELECT id FROM items WHERE id = :id`,
+            {id: itemId}
+        );
+        if (!itemResult.rows.length) throw new Error('Item not found');
+
+        const result = await conn.execute(
+            `INSERT INTO stock_in_batches(item_id, qty, unit_cost, received_by, note, status)
+            VALUES (:itemId, :qty, :unitCost, :userId, :note, 'pending_approval')
+            RETURNING id INTO : newId`,
+            {
+                itemId, qty, unitCost, userId:userId || null, note: note || null,
+                 newId: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+            }
+        );
+        await conn.commit();
+        return result.outBinds.newId[0];
+    }catch (e){
+        await conn.rollback();
+        throw e;
+    } finally{
+        await conn.close();
+    }
+}
+
+async function approveStockIn(batchId, approverId) {
+    const p = await getPool();
+    if (!p) throw new Error('Database is not available');
+    const conn = await p.getConnection();
+    try{
+        const batchResult = await conn.execute(
+            `SELECT item_id AS "itemId", qty AS "qty", unit_cost AS "unitCost", status AS "status"
+            FROM stock_in_batches WHERE id = :id FOR UPDATE`,
+            {id: batchId}
+        );
+        if(!batchResult.rows.length) throw new Error('Stock-in batch not found');
+        const batch = batchResult.rows[0];
+        if(batch.status !== 'pending_approval') throw new Error('This stock-in is not pending approval');
+
+        const itemResult = await conn.execute(
+            `SELECT qty_on_hand AS "qty", avg_cost AS "avgCost" FROM items WHERE id = :id FOR UPDATE`,
+            {id: batch.itemId}
+        );
+        if (itemResult.rows.length) throw new Error('Item not found');
+        const current = itemResult.rows[0];
+        const oldQty = current.qty;
+        const oldAvg = current.avgCost;
+        const newQty = oldQty + batch.qty;
+        const newAvg = newQty > 0 ? ((oldQty * oldAvg) + (batch.qty * batch.unitCost)) / newQty : 0;
+
+        await conn.execute(
+            `UPDATE items SET qty_on_hand = :newQty, avg_cost = :newAvg WHERE id = :id`,
+            {newQty,newAvg, id: batch.itemId}
+        );
+
+        await conn.execute(
+            `UPDATE stock_in_batches
+            SET status = 'approved', approved_by = :approverId, aprroverId_at = SYSTIMESTAMP
+            WHERE id = :id`,
+            { approverId, id: batchId}
+        );
+
+        await conn.commit();
+        return { qtyOnHand: newQty, avgCost: newAvg};
+    }catch (e){
+        await conn.rollback();
+        throw e;
+    } finally {
+        await conn.close();
+    }
+}
+
+async function rejectStockIn(batchId, approverId, reason) {
     const p = await getPool();
     if (!p) throw new Error('Database is not available');
     const conn = await p.getConnection();
     try {
-        const itemResult = await conn.execute(
-                   `SELECT qty_on_hand AS "qty", avg_cost AS "avgCost" FROM items WHERE id = :id FOR UPDATE`,
-            { id: itemId }
+        const batchResult = await conn.execute(
+            `SELECT status AS "status" FROM stock_in_batches WHERE id = :id FOR UPDATE`,
+            { id: batchId }
         );
-        if (!itemResult.rows.length) throw new Error('Item not found');
-        const current = itemResult.rows[0];
-        const oldQty = current.qty;
-        const oldAvg = current.avgCost;
-        const newQty = oldQty + qty;
-        const newAvg = newQty > 0 ? ((oldQty * oldAvg) + (qty * unitCost)) / newQty : 0;
+        if (!batchResult.rows.length) throw new Error('Stock-in batch not found');
+        if (batchResult.rows[0].status !== 'pending_approval') throw new Error('This stock-in is not pending approval');
 
         await conn.execute(
-            `INSERT INTO stock_in_batches (item_id, qty, unit_cost, received_by, note)
-             VALUES (:itemId, :qty, :unitCost, :userId, :note)`,
-             { itemId, qty, unitCost, userId: userId || null, note: note || null }
-        );
-
-        await conn.execute(
-            `UPDATE items SET qty_on_hand = :newQty, avg_cost = :newAvg WHERE id = :id`,
-            { newQty, newAvg, id: itemId }
+            `UPDATE stock_in_batches
+             SET status = 'rejected', approved_by = :approverId, approved_at = SYSTIMESTAMP, reject_reason = :reason
+             WHERE id = :id`,
+            { approverId, reason: reason || null, id: batchId }
         );
         await conn.commit();
-        return { qtyOnHand: newQty, avgCost: newAvg };
     } catch (e) {
         await conn.rollback();
         throw e;
@@ -102,6 +170,28 @@ async function stockIn(itemId, qty, unitCost, note, userId) {
         await conn.close();
     }
 }
+
+async function listPendingStockIns() {
+    const p = await getPool();
+    if (!p) return[];
+    const conn = await p.getConnection();
+        try {
+        const result = await conn.execute(
+            `SELECT b.id AS "id", b.item_id AS "itemId", i.name AS "itemName",
+                    b.qty AS "qty", b.unit_cost AS "unitCost", b.note AS "note",
+                    b.received_date AS "receivedDate", u.full_name AS "receivedByName"
+             FROM stock_in_batches b
+             JOIN items i ON i.id = b.item_id
+             LEFT JOIN users u ON u.id = b.received_by
+             WHERE b.status = 'pending_approval'
+             ORDER BY b.received_date ASC, b.id ASC`
+        );
+        return result.rows;
+    } finally {
+        await conn.close();
+    }
+}
+
 
 async function listStockInHistory(itemId) {
     const p = await getPool();
@@ -111,6 +201,7 @@ async function listStockInHistory(itemId) {
         const result = await conn.execute(
               `SELECT b.id AS "id", b.qty AS "qty", b.unit_cost AS "unitCost",
                     b.received_date AS "receivedDate", b.note AS "note",
+                    b.status AS "status", b.reject_reason AS "rejectReason",
                     u.full_name AS "receivedByName"
                 FROM stock_in_batches b
                 LEFT JOIN users u ON u.id = b.received_by
@@ -159,4 +250,4 @@ async function removeItem(id) {
     }
 }
 
-module.exports = { listItems, createItem, updateItem, stockIn, listStockInHistory, listLowStockItems, removeItem };
+module.exports = { listItems, createItem, updateItem, createStockIn, approveStockIn, rejectStockIn, listPendingStockIns, listStockInHistory, listLowStockItems, removeItem };
