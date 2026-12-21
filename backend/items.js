@@ -115,7 +115,7 @@ async function approveStockIn(batchId, approverId) {
             `SELECT qty_on_hand AS "qty", avg_cost AS "avgCost" FROM items WHERE id = :id FOR UPDATE`,
             {id: batch.itemId}
         );
-        if (itemResult.rows.length) throw new Error('Item not found');
+        if (!itemResult.rows.length) throw new Error('Item not found');
         const current = itemResult.rows[0];
         const oldQty = current.qty;
         const oldAvg = current.avgCost;
@@ -128,9 +128,9 @@ async function approveStockIn(batchId, approverId) {
         );
 
         await conn.execute(
-            `UPDATE stock_in_batches
-            SET status = 'approved', approved_by = :approverId, aprroverId_at = SYSTIMESTAMP
-            WHERE id = :id`,
+                `UPDATE stock_in_batches
+                SET status = 'approved', approved_by = :approverId, approved_at = SYSTIMESTAMP
+                WHERE id = :id`,
             { approverId, id: batchId}
         );
 
@@ -157,7 +157,7 @@ async function rejectStockIn(batchId, approverId, reason) {
         if (batchResult.rows[0].status !== 'pending_approval') throw new Error('This stock-in is not pending approval');
 
         await conn.execute(
-            `UPDATE stock_in_batches
+            `UPDATE stock_in_batches 
              SET status = 'rejected', approved_by = :approverId, approved_at = SYSTIMESTAMP, reject_reason = :reason
              WHERE id = :id`,
             { approverId, reason: reason || null, id: batchId }

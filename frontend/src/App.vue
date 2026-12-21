@@ -48,6 +48,7 @@
           <WarehouseConfirm v-else-if="currentPage === 'warehouseConfirm'" key="warehouseConfirm" :token="token" :user="user" />
           <ItemsAdmin v-else-if="currentPage === 'mdItems'" key="mdItems" :token="token" />
           <StockIn v-else-if="currentPage === 'stockInCreate'" key="stockInCreate" :token="token" />
+          <StockInPending v-else-if="currentPage === 'stockInPending'" key="stockInPending" :token="token" />
           <Categories v-else-if="currentPage === 'mdCategories'" key="mdCategories" :token="token" />
           <Units v-else-if="currentPage === 'mdUnits'" key="mdUnits" :token="token" />
           <RequisitionDoc v-else-if="currentPage === 'requisitionDoc'" key="requisitionDoc" :token="token" />
@@ -66,15 +67,17 @@ import WarehouseFulfillment from './WarehouseFulfillment.vue';
 import WarehouseConfirm from './WarehouseConfirm.vue';
 import ItemsAdmin from './ItemsAdmin.vue';
 import StockIn from './StockIn.vue';
+import StockInPending from './StockInPending.vue';
 import Categories from './Categories.vue';
 import Units from './Units.vue';
 import RequisitionDoc from './RequisitionDoc.vue';
 
 
 
+
 export default {
   name: 'App',
-  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn,Categories,Units,RequisitionDoc},
+  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn,StockInPending,Categories,Units,RequisitionDoc},
   data(){
     return{
       token: localStorage.getItem('token') || null,
@@ -97,10 +100,10 @@ export default {
         {
           key:'stockIn',
           label:'Stock-In Management',
-          roles: ['admin', 'warehouse_staff'],
+          roles: ['admin', 'warehouse_staff', 'warehouse_head'],
           items:[
-            { key: 'stockInCreate', label: 'New Stock-In', built: false },
-            { key: 'stockInPending', label: 'Pending Approval', built: false },
+            { key: 'stockInCreate', label: 'New Stock-In', built: true, roles: ['admin', 'warehouse_staff'] },
+            { key: 'stockInPending', label: 'Pending Approval', built: true, roles: ['admin', 'warehouse_head'] },
             { key: 'stockInApproved', label: 'Approved', built: false },
             { key: 'stockInRejected', label: 'Rejected', built: false },
           ],
