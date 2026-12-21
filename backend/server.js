@@ -234,6 +234,19 @@ async function handleRequest(req, res) {
         return sendJson(res, 200, { rows });
     }
 
+    if (req.method === 'GET' && pathname === '/api/stock-in/approved') {
+        if (!requireRole(req, res, ['admin','warehouse_head'])) return;
+        const rows = await items.listApprovedStockIns();
+        return sendJson(res,200,{rows});
+    }
+
+    if (req.method === 'GET' && pathname === '/api/stock-in/rejected') {
+        if (!requireRole(req, res, ['admin', 'warehouse_head'])) return;
+        const rows = await items.listRejectedStockIns();
+        return sendJson(res, 200, { rows });
+    }
+
+
     const stockInActionMatch = pathname.match(/^\/api\/stock-in\/(\d+)\/(approve|reject)$/);
     if (req.method === 'POST' && stockInActionMatch) {
         const batchId = Number(stockInActionMatch[1]);
