@@ -213,19 +213,52 @@ async function handleRequest(req, res) {
             return sendJson(res, 200, { rows });
         }
 
-        if (req.method === 'POST') {
+
+        if(req.method === 'POST'){
             const session = requireRole(req, res, ['admin', 'warehouse_staff']);
-            if (!session) return;
+            if(!session) return;
             let body;
-            try { body = JSON.parse((await readBody(req)) || '{}'); }
-            catch (e) { return sendJson(res, 400, { error: 'invalid JSON body' }); }
-            if (!body.qty || body.qty <= 0 || body.unit_cost == null || body.unit_cost < 0) {
-                return sendJson(res, 400, { error: 'qty and unit_cost are required and must be valid' });
+            try { body = JSON.parse((await readBody(req)) || '{}');}
+            catch (e) {return sendJson(res, 400,{error: 'invalid JSON body'}); }
+            if(!body.qty || body.qty <= 0 || body.unit_cost == null || body.unit_cost < 0) {
+                return sendJson(res,400, {error: 'qty and unit_cost are required and must br valid'});
             }
-            const result = await items.stockIn(itemId, body.qty, body.unit_cost, body.note, session.user.id);
-            return sendJson(res, 200, { ok: true, ...result });
+            const newId = await items.createStockIn(itemId,body.qty,body.unit_cost, body.note, session.user.id);
+            return sendJson(res, 200,{ok:true, id:newId, pending:true});
         }
     }
+
+     if (req.method === 'GET' && pathname === '/api/stock-in/pending') {
+        if (!requireRole(req, res, ['admin', 'warehouse_head'])) return;
+        const rows = await items.listPendingStockIns();
+        return sendJson(res, 200, { rows });
+    }
+
+    const stockInActionMatch = pathname.match(/^\/api\/stock-in\/(\d+)\/(approve|reject)$/);
+    if (req.method === 'POST' && stockInActionMatch) {
+        const batchId = Number(stockInActionMatch[1]);
+        const action = stockInActionMatch[2];
+        const session = requireRole(req, res, ['admin', 'warehouse_head']);
+        if (!session) return;
+        let body;
+        try { body = JSON.parse((await readBody(req)) || '{}'); }
+        catch (e) { return sendJson(res, 400, { error: 'invalid JSON body' }); }
+
+        try {
+            if (action === 'approve') {
+                const result = await items.approveStockIn(batchId, session.user.id);
+                return sendJson(res, 200, { ok: true, ...result });
+            }
+            if (action === 'reject') {
+                await items.rejectStockIn(batchId, session.user.id, body.reason);
+                return sendJson(res, 200, { ok: true });
+            }
+        } catch (e) {
+            return sendJson(res, 400, { error: e.message || 'Failed to process stock-in' });
+        }
+    }
+
+
 
     if (req.method === 'POST' && pathname === '/api/requests') {
         const session = requireAuth(req, res);

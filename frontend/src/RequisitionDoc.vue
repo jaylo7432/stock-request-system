@@ -374,14 +374,3 @@ table.items th.num {
   justify-content: space-between;
 }
 </style>
-3) เพิ่มท้าย frontend/src/style.css (ให้ปริ้นสวย ไม่ติด sidebar/topbar)
-css
-@media print {
-  .sidebar, .topbar, .no-print {
-    display: none !important;
-  }
-  .app-shell, .content, .app-root {
-    display: block !important;
-    padding: 0 !important;
-  }
-}
