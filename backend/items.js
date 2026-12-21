@@ -192,6 +192,54 @@ async function listPendingStockIns() {
     }
 }
 
+async function listApprovedStockIns() {
+    const p = await getPool();
+    if (!p) return [];
+    const conn = await p.getConnection();
+    try {
+        const result = await conn.execute(
+            `SELECT b.id AS "id", b.item_id AS "itemId", i.name AS "itemName",
+                    b.qty AS "qty", b.unit_cost AS "unitCost", b.note AS "note",
+                    b.received_date AS "receivedDate", u.full_name AS "receivedByName",
+                    b.approved_at AS "approvedAt", a.full_name AS "approvedByName"
+             FROM stock_in_batches b
+             JOIN items i ON i.id = b.item_id
+             LEFT JOIN users u ON u.id = b.received_by
+             LEFT JOIN users a ON a.id = b.approved_by
+             WHERE b.status = 'approved'
+             ORDER BY b.approved_at DESC, b.id DESC`
+        );
+        return result.rows;
+    } finally {
+        await conn.close();
+    }
+}
+
+
+async function listRejectedStockIns() {
+    const p = await getPool();
+    if (!p) return [];
+    const conn = await p.getConnection();
+    try {
+        const result = await conn.execute(
+            `SELECT b.id AS "id", b.item_id AS "itemId", i.name AS "itemName",
+                    b.qty AS "qty", b.unit_cost AS "unitCost", b.note AS "note",
+                    b.received_date AS "receivedDate", u.full_name AS "receivedByName",
+                    b.approved_at AS "rejectedAt", a.full_name AS "rejectedByName",
+                    b.reject_reason AS "rejectReason"
+             FROM stock_in_batches b
+             JOIN items i ON i.id = b.item_id
+             LEFT JOIN users u ON u.id = b.received_by
+             LEFT JOIN users a ON a.id = b.approved_by
+             WHERE b.status = 'rejected'
+             ORDER BY b.approved_at DESC, b.id DESC`
+        );
+        return result.rows;
+    } finally {
+        await conn.close();
+    }
+}
+
 
 async function listStockInHistory(itemId) {
     const p = await getPool();
@@ -250,4 +298,4 @@ async function removeItem(id) {
     }
 }
 
-module.exports = { listItems, createItem, updateItem, createStockIn, approveStockIn, rejectStockIn, listPendingStockIns, listStockInHistory, listLowStockItems, removeItem };
+module.exports = { listItems, createItem, updateItem, createStockIn, approveStockIn, rejectStockIn, listPendingStockIns, listApprovedStockIns, listRejectedStockIns, listStockInHistory, listLowStockItems, removeItem };

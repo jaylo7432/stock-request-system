@@ -1,0 +1,84 @@
+<template>
+  <div class="page">
+    <h2>Stock-In — Rejected</h2>
+
+    <p v-if="loadError" class="error-msg">{{ loadError }}</p>
+
+    <table class="requests-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Item</th>
+          <th>Qty</th>
+          <th>Unit Cost</th>
+          <th>Submitted By</th>
+          <th>Rejected By</th>
+          <th>Rejected At</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="row in rows" :key="row.id">
+          <td>{{ formatDate(row.receivedDate) }}</td>
+          <td>{{ row.itemName }}</td>
+          <td>{{ row.qty }}</td>
+          <td>{{ row.unitCost }}</td>
+          <td>{{ row.receivedByName || '-' }}</td>
+          <td>{{ row.rejectedByName || '-' }}</td>
+          <td>{{ formatDate(row.rejectedAt) }}</td>
+          <td>{{ row.rejectReason || '-' }}</td>
+        </tr>
+        <tr v-if="rows.length === 0">
+          <td colspan="8">No rejected stock-in yet.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>
+
+
+<script>
+export default {
+    name: 'StockInRejected',
+    props : {
+        token: {type: String, required: true},
+    },
+    data(){
+        return{
+            rows: [],
+            loadError:'',
+        };
+    },
+    methods: {
+    async authFetch(url, options = {}) {
+      return fetch(url, {
+        ...options,
+        headers: {
+          ...(options.headers || {}),
+          Authorization: `Bearer ${this.token}`,
+        },
+      });
+    },
+    async loadRows() {
+      this.loadError = '';
+      try {
+        const res = await this.authFetch('/api/stock-in/rejected');
+        const data = await res.json();
+        this.rows = data.rows || [];
+      } catch (e) {
+        this.loadError = 'Could not reach the server';
+      }
+    },
+    formatDate(iso) {
+      if (!iso) return '';
+      return new Date(iso).toLocaleString();
+    },
+  },
+  mounted() {
+    this.loadRows();
+  },
+};
+</script>
+
+
+

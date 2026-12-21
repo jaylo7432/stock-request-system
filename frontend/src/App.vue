@@ -52,6 +52,8 @@
           <Categories v-else-if="currentPage === 'mdCategories'" key="mdCategories" :token="token" />
           <Units v-else-if="currentPage === 'mdUnits'" key="mdUnits" :token="token" />
           <RequisitionDoc v-else-if="currentPage === 'requisitionDoc'" key="requisitionDoc" :token="token" />
+          <StockInApproved v-else-if="currentPage === 'stockInApproved'" key="stockInApproved" :token="token" />
+          <StockInRejected v-else-if="currentPage === 'stockInRejected'" key="stockInRejected" :token="token" />
           <div v-else key="blank"></div>
         </transition>
       </main>
@@ -71,13 +73,15 @@ import StockInPending from './StockInPending.vue';
 import Categories from './Categories.vue';
 import Units from './Units.vue';
 import RequisitionDoc from './RequisitionDoc.vue';
+import StockInApproved from './StockInApproved.vue';
+import StockInRejected from './StockInRejected.vue';
 
 
 
 
 export default {
   name: 'App',
-  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn,StockInPending,Categories,Units,RequisitionDoc},
+  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn,StockInPending,Categories,Units,RequisitionDoc,StockInApproved,StockInRejected},
   data(){
     return{
       token: localStorage.getItem('token') || null,
@@ -104,8 +108,8 @@ export default {
           items:[
             { key: 'stockInCreate', label: 'New Stock-In', built: true, roles: ['admin', 'warehouse_staff'] },
             { key: 'stockInPending', label: 'Pending Approval', built: true, roles: ['admin', 'warehouse_head'] },
-            { key: 'stockInApproved', label: 'Approved', built: false },
-            { key: 'stockInRejected', label: 'Rejected', built: false },
+            { key: 'stockInApproved', label: 'Approved', built: true },
+            { key: 'stockInRejected', label: 'Rejected', built: true },
           ],
         },
         {
