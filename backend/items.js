@@ -67,10 +67,11 @@ async function updateItem(id, fields) {
     }
 }
 
-async function createStockIn(itemId, qty, unitCost, note, userId) {
+async function createStockIn(itemId, qty, unitCost, note, userId, importerId, quarter, year, importDate) {
     const p = await getPool();
     if(!p) throw new Error('Database is not available');
     const conn = await p.getConnection();
+    const importDateValue = importDate ? new Date(importDate) : null;
     try{
         const itemResult = await conn.execute(
             `SELECT id FROM items WHERE id = :id`,
@@ -79,14 +80,17 @@ async function createStockIn(itemId, qty, unitCost, note, userId) {
         if (!itemResult.rows.length) throw new Error('Item not found');
 
         const result = await conn.execute(
-            `INSERT INTO stock_in_batches(item_id, qty, unit_cost, received_by, note, status)
-            VALUES (:itemId, :qty, :unitCost, :userId, :note, 'pending_approval')
-            RETURNING id INTO : newId`,
+            `INSERT INTO stock_in_batches(item_id, qty, unit_cost, received_by, note, status, importer_id, quarter, year, import_date)
+            VALUES (:itemId, :qty, :unitCost, :userId, :note, 'pending_approval', :importerId, :quarter, :year, :importDate)
+            RETURNING id INTO :newId`,
             {
-                itemId, qty, unitCost, userId:userId || null, note: note || null,
-                 newId: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+                itemId, qty, unitCost, userId: userId || null, note: note || null,
+                importerId: importerId || null, quarter: quarter || null, year: year || null,
+                importDate: importDateValue,
+                newId: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
             }
         );
+        
         await conn.commit();
         return result.outBinds.newId[0];
     }catch (e){
@@ -298,4 +302,29 @@ async function removeItem(id) {
     }
 }
 
-module.exports = { listItems, createItem, updateItem, createStockIn, approveStockIn, rejectStockIn, listPendingStockIns, listApprovedStockIns, listRejectedStockIns, listStockInHistory, listLowStockItems, removeItem };
+async function listAllStockIns() {
+    const p = await getPool();
+    if (!p) return [];
+    const conn = await p.getConnection();
+    try {
+        const result = await conn.execute(
+            `SELECT b.id AS "id", b.item_id AS "itemId", i.name AS "itemName",
+                    b.qty AS "qty", b.unit_cost AS "unitCost", b.note AS "note",
+                    b.received_date AS "receivedDate", u.full_name AS "receivedByName",
+                    b.status AS "status", b.reject_reason AS "rejectReason",
+                    imp.name AS "importerName", b.quarter AS "quarter", b.year AS "year",
+                    b.import_date AS "importDate"
+             FROM stock_in_batches b
+             JOIN items i ON i.id = b.item_id
+             LEFT JOIN users u ON u.id = b.received_by
+             LEFT JOIN importers imp ON imp.id = b.importer_id
+             ORDER BY b.received_date DESC, b.id DESC`
+        );
+        return result.rows;
+    } finally {
+        await conn.close();
+    }
+}
+
+
+module.exports = { listItems, createItem, updateItem, createStockIn, approveStockIn, rejectStockIn, listPendingStockIns, listApprovedStockIns, listRejectedStockIns, listStockInHistory, listAllStockIns, listLowStockItems, removeItem };

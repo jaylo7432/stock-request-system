@@ -269,6 +269,18 @@ body {
   font-family: inherit;
 }
 
+.note-label select {
+  width: 100%;
+  padding: 9px 10px;
+  margin-top: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
 button {
   font-family: inherit;
 }
@@ -678,4 +690,26 @@ button {
     display: block !important;
     padding: 0 !important;
   }
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 12px;
+}
+.form-grid-3 .note-label {
+  margin-top: 0;
+}
+.coming-soon-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #9aa0ab;
+  background: #eceef3;
+  padding: 1px 7px;
+  border-radius: 20px;
+  margin-left: 4px;
+  vertical-align: middle;
 }
