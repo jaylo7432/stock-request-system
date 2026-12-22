@@ -111,7 +111,7 @@ async function handleRequest(req, res) {
 
     }
 
-    const masterMatch = pathname.match(/^\/api\/(departments|branches|units|categories)(?:\/(\d+))?$/);
+    const masterMatch = pathname.match(/^\/api\/(departments|branches|units|categories|importers)(?:\/(\d+))?$/);
     if (masterMatch) {
         const key = masterMatch[1];
         const id = masterMatch[2] ? Number(masterMatch[2]) : null;
@@ -223,9 +223,18 @@ async function handleRequest(req, res) {
             if(!body.qty || body.qty <= 0 || body.unit_cost == null || body.unit_cost < 0) {
                 return sendJson(res,400, {error: 'qty and unit_cost are required and must br valid'});
             }
-            const newId = await items.createStockIn(itemId,body.qty,body.unit_cost, body.note, session.user.id);
+            const newId = await items.createStockIn(
+                 itemId, body.qty, body.unit_cost, body.note, session.user.id,
+                body.importer_id || null, body.quarter || null, body.year || null, body.import_date || null
+            );
             return sendJson(res, 200,{ok:true, id:newId, pending:true});
         }
+    }
+
+    if(req.method === 'GET' && pathname === '/api/stock-in/all'){
+        if(!requireRole(req, res, ['admin', 'warehouse_staff'])) return;
+        const rows = await items.listAllStockIns();
+        return sendJson(res,200,{rows});
     }
 
      if (req.method === 'GET' && pathname === '/api/stock-in/pending') {

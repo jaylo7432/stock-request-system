@@ -1,4 +1,4 @@
-<template>
+ <template>
   <div class="page">
     <h2>New Stock-In</h2>
 
@@ -7,7 +7,7 @@
 
       <label class="note-label">
         Item
-        <select v-model.number="selectedItemId" @change="onItemChange" required>
+        <select v-model.number="selectedItemId" required>
           <option value="" disabled>Select item</option>
           <option v-for="it in items" :key="it.id" :value="it.id">
             {{ it.name }} ({{ it.unitName }}) — current: {{ it.qtyOnHand }}
@@ -25,10 +25,52 @@
         <input type="number" min="0" step="0.01" v-model.number="unitCost" />
       </label>
 
-      <label class="note-label">
-        Note (optional)
-        <input type="text" v-model="note" />
-      </label>
+      <hr />
+
+      <div class="form-grid-3">
+        <label class="note-label">
+          Importer
+          <select v-model.number="importerId">
+            <option value="">-- Select importer --</option>
+            <option v-for="imp in importers" :key="imp.id" :value="imp.id">{{ imp.name }}</option>
+          </select>
+        </label>
+
+        <label class="note-label">
+          Quarter
+          <select v-model.number="quarter">
+            <option value="">-- Select quarter --</option>
+            <option :value="1">Q1</option>
+            <option :value="2">Q2</option>
+            <option :value="3">Q3</option>
+            <option :value="4">Q4</option>
+          </select>
+        </label>
+
+        <label class="note-label">
+          Year
+          <input type="number" v-model.number="year" />
+        </label>
+      </div>
+
+      <div class="form-grid-3">
+        <label class="note-label">
+          Import Date
+          <input type="date" v-model="importDate" />
+        </label>
+
+        <label class="note-label">
+          Attach Document <span class="coming-soon-tag">Coming soon</span>
+          <input type="file" disabled />
+        </label>
+
+        <label class="note-label">
+          Select Sheet
+          <select disabled>
+            <option>-- Upload file first --</option>
+          </select>
+        </label>
+      </div>
 
       <button type="submit" class="btn-submit" :disabled="submitting">
         {{ submitting ? 'Submitting...' : 'Submit Stock-In' }}
@@ -37,22 +79,28 @@
       <p v-if="successMsg" class="success-msg">{{ successMsg }}</p>
     </form>
 
-    <h3 v-if="selectedItemId">Stock-In History — {{ selectedItemName }}</h3>
-    <table class="requests-table" v-if="selectedItemId">
+    <h3>Stock-In History</h3>
+    <table class="requests-table">
       <thead>
-        <tr><th>Date</th><th>Qty</th><th>Unit Cost</th><th>Status</th><th>Received By</th><th>Note</th></tr>
+        <tr>
+          <th>Date</th><th>Item</th><th>Qty</th><th>Unit Cost</th>
+          <th>Importer</th><th>Quarter/Year</th><th>Status</th><th>Submitted By</th>
+        </tr>
       </thead>
       <tbody>
-        <tr v-for="h in history" :key="h.id">
+        <tr v-for="h in allStockIns" :key="h.id">
           <td>{{ formatDate(h.receivedDate) }}</td>
+          <td>{{ h.itemName }}</td>
           <td>{{ h.qty }}</td>
           <td>{{ h.unitCost }}</td>
+          <td>{{ h.importerName || '-' }}</td>
+          <td>{{ h.quarter ? ('Q' + h.quarter + ' ' + h.year) : '-' }}</td>
           <td>{{ statusLabel(h.status) }}</td>
           <td>{{ h.receivedByName || '-' }}</td>
-          <td>{{ h.status === 'rejected' ? (h.rejectReason || '-') : (h.note || '-') }}</td>
+          
         </tr>
-        <tr v-if="history.length === 0">
-          <td colspan="6">No stock-in history yet for this item.</td>
+        <tr v-if="allStockIns.length === 0">
+          <td colspan="8">No stock-in history yet.</td>
         </tr>
       </tbody>
     </table>
@@ -68,21 +116,19 @@ export default {
   data() {
     return {
       items: [],
+      importers: [],
+      allStockIns: [],
       selectedItemId: '',
       qty: 1,
       unitCost: 0,
-      note: '',
+      importerId: '',
+      quarter: '',
+      year: new Date().getFullYear(),
+      importDate: '',
       submitting: false,
       formError: '',
       successMsg: '',
-      history: [],
     };
-  },
-  computed: {
-    selectedItemName() {
-      const it = this.items.find((i) => i.id === this.selectedItemId);
-      return it ? it.name : '';
-    },
   },
   methods: {
     async authFetch(url, options = {}) {
@@ -99,12 +145,15 @@ export default {
       const data = await res.json();
       this.items = data.rows || [];
     },
-    async onItemChange() {
-      this.history = [];
-      if (!this.selectedItemId) return;
-      const res = await this.authFetch(`/api/items/${this.selectedItemId}/stock-in`);
+    async loadImporters() {
+      const res = await this.authFetch('/api/importers');
       const data = await res.json();
-      this.history = data.rows || [];
+      this.importers = (data.rows || []).filter((i) => i.active);
+    },
+    async loadAllStockIns() {
+      const res = await this.authFetch('/api/stock-in/all');
+      const data = await res.json();
+      this.allStockIns = data.rows || [];
     },
     formatDate(iso) {
       if (!iso) return '';
@@ -134,7 +183,11 @@ export default {
         const res = await this.authFetch(`/api/items/${this.selectedItemId}/stock-in`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ qty: this.qty, unit_cost: this.unitCost, note: this.note }),
+          body: JSON.stringify({
+            qty: this.qty, unit_cost: this.unitCost,
+            importer_id: this.importerId || null, quarter: this.quarter || null,
+            year: this.year || null, import_date: this.importDate || null,
+          }),
         });
         const data = await res.json();
         if (!data.ok) {
@@ -144,9 +197,11 @@ export default {
         this.successMsg = `Stock-in submitted (batch #${data.id}). Waiting for warehouse head approval — quantity will update once approved.`;
         this.qty = 1;
         this.unitCost = 0;
-        this.note = '';
+        this.importerId = '';
+        this.quarter = '';
+        this.importDate = '';
         await this.loadItems();
-        await this.onItemChange();
+        await this.loadAllStockIns();
       } catch (e) {
         this.formError = 'Could not reach the server';
       } finally {
@@ -156,6 +211,8 @@ export default {
   },
   mounted() {
     this.loadItems();
+    this.loadImporters();
+    this.loadAllStockIns();
   },
 };
 </script>

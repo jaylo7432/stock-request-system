@@ -9,6 +9,7 @@ const TABLES = {
     branches: 'branches',
     units: 'item_units',
     categories: 'item_categories',
+    importers: 'importers',
 };
 
 function getTable(key) {
