@@ -213,7 +213,7 @@ async function rejectByDept(requestId, approverId, reason) {
             );
         }
         await conn.execute(
-            `UPDATE requests SET status = 'completed' , warehouse_confirmed_by = :confirmerId, warehouse_confirmed_at = SYSTIMESTAMP
+            `UPDATE requests SET status = 'awaiting_pickup' , warehouse_confirmed_by = :confirmerId, warehouse_confirmed_at = SYSTIMESTAMP
             WHERE id = :requestId AND status = 'pending_warehouse_approval'`,
             { confirmerId, requestId }
         );
@@ -226,4 +226,38 @@ async function rejectByDept(requestId, approverId, reason) {
     }
  }
 
-module.exports = { createRequest, listRequests, getRequestById, approveByDept, rejectByDept, fulfillItems, confirmByWarehouseHead };
+async function rejectByWarehouseHead(requestId, approverId){
+    const p = await getPool();
+    if (!p) throw new Error('Database not available');
+    const conn = await p.getConnection();
+    try{
+        await conn.execute(
+            `UPDATE requests SET status ='reject_by_warehouse',
+            warehouse_confirm_by = :approverId, warehouse_confirmed_at = SYSTIMESTAMP
+            WHERE ID = :requestId AND status = 'pending_warehouse_approval'`,
+            { approverId, requestId}
+        );
+        await conn.commit();
+    }finally{
+        await conn.close();
+    }
+}
+
+async function confirmPickup(requestId, pickerId) {
+    const p = await getPool();
+    if (!p) throw new Error('Database not available');
+    const conn = await p.getConnection();
+    try{
+        await conn.execute(
+            `UPDATE requests SET status = 'completed',
+            picked_up_by = :pickerId, picked_up_at = SYSTIMESTAMP
+            WHERE id = :requestId AND status = 'awaiting_pickup'`,
+            { pickerId, requestId}
+        );
+        await conn.commit();
+    }finally{
+        await conn.close();
+    }
+}
+
+module.exports = { createRequest, listRequests, getRequestById, approveByDept, rejectByDept, fulfillItems, confirmByWarehouseHead, rejectByWarehouseHead, confirmPickup };
