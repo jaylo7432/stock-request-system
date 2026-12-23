@@ -309,7 +309,7 @@ async function handleRequest(req, res) {
         return sendJson(res, 200, detail);
     }
 
-    const requestActionMatch = pathname.match(/^\/api\/requests\/(\d+)\/(approve|reject|fulfill|confirm)$/);
+        const requestActionMatch = pathname.match(/^\/api\/requests\/(\d+)\/(approve|reject|fulfill|confirm|reject-warehouse|pickup)$/);
     if (req.method === 'POST' && requestActionMatch) {
         const requestId = Number(requestActionMatch[1]);
         const action = requestActionMatch[2];
@@ -345,6 +345,19 @@ async function handleRequest(req, res) {
             const session = requireRole(req, res, ['admin', 'warehouse_head']);
             if (!session) return;
             await requests.confirmByWarehouseHead(requestId, session.user.id);
+            return sendJson(res, 200, { ok: true });
+        }
+
+        if (action === 'reject-warehouse') {
+            const session = requireRole(req, res, ['admin' , 'warehouse_head']);
+            if (!session) return;
+            await requests.rejectByWarehouseHead(requestId,session.user.id);
+            return sendJson(res, 200, {ok: true});
+        }
+         if (action === 'pickup') {
+            const session = requireRole(req, res, ['admin', 'picker']);
+            if (!session) return;
+            await requests.confirmPickup(requestId, session.user.id);
             return sendJson(res, 200, { ok: true });
         }
     }
