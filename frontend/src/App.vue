@@ -165,12 +165,25 @@ export default {
     toggleGroup(key) {
       this.openGroup[key] = !this.openGroup[key];
     },
+    getDefaultPage(role) {
+      for (const group of this.groups) {
+        if (!group.roles.includes(role)) continue;
+        for (const item of group.items) {
+          if (item.built === false) continue;
+          const itemRoles = item.roles || group.roles;
+          if (itemRoles.includes(role)) {
+            return item.key;
+          }
+        }
+      }
+      return 'myRequests';
+    },
     handleLogin(data){
       this.token = data.token;
       this.user = data.user;
       localStorage.setItem('token',data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
-      this.currentPage = 'myRequests';
+      this.currentPage = this.getDefaultPage(data.user.role);
     },
     logout(){
       this.token = null;
@@ -179,6 +192,10 @@ export default {
       localStorage.removeItem('user');
     },
   },
+  created() {
+    if (this.user) {
+      this.currentPage = this.getDefaultPage(this.user.role);
+    }
+  },
 };
 </script>
-
