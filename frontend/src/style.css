@@ -713,3 +713,13 @@ button {
   margin-left: 4px;
   vertical-align: middle;
 }
+
+.btn-reject {
+  background: #dc2626;
+  color: #fff;
+  border: none;
+  padding: 9px 18px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
