@@ -46,6 +46,7 @@
           <DeptApproval v-else-if="currentPage === 'deptApproval'" key="deptApproval" :token="token" :user="user" />
           <WarehouseFulfillment v-else-if="currentPage === 'warehouseFulfillment'" key="warehouseFulfillment" :token="token" :user="user" />
           <WarehouseConfirm v-else-if="currentPage === 'warehouseConfirm'" key="warehouseConfirm" :token="token" :user="user" />
+          <Pickup v-else-if="currentPage === 'pickup'" key="pickup" :token="token" :user="user" />
           <ItemsAdmin v-else-if="currentPage === 'mdItems'" key="mdItems" :token="token" />
           <StockIn v-else-if="currentPage === 'stockInCreate'" key="stockInCreate" :token="token" />
           <StockInPending v-else-if="currentPage === 'stockInPending'" key="stockInPending" :token="token" />
@@ -67,6 +68,7 @@ import MyRequests from './MyRequests.vue';
 import DeptApproval from './DeptApproval.vue';
 import WarehouseFulfillment from './WarehouseFulfillment.vue';
 import WarehouseConfirm from './WarehouseConfirm.vue';
+import Pickup from './Pickup.vue';
 import ItemsAdmin from './ItemsAdmin.vue';
 import StockIn from './StockIn.vue';
 import StockInPending from './StockInPending.vue';
@@ -81,7 +83,7 @@ import StockInRejected from './StockInRejected.vue';
 
 export default {
   name: 'App',
-  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn,StockInPending,Categories,Units,RequisitionDoc,StockInApproved,StockInRejected},
+  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn,StockInPending,Categories,Units,RequisitionDoc,StockInApproved,StockInRejected,Pickup},
   data(){
     return{
       token: localStorage.getItem('token') || null,
@@ -115,12 +117,13 @@ export default {
         {
           key: 'equipmentRequest',
           label:'Equiment Request',
-          roles: ['requester','dept_head','warehouse_staff','warehouse_head','admin'],
+          roles: ['requester','dept_head','warehouse_staff','warehouse_head','picker','admin'],
           items: [
             {key: 'myRequests', label:'Create Request', built:true, roles:['requester','dept_head','warehouse_staff','warehouse_head','admin']},
             { key: 'deptApproval', label: 'Pending Approval', built: true, roles: ['dept_head', 'admin'] },
             { key: 'warehouseFulfillment', label: 'Fulfillment', built: true, roles: ['warehouse_staff', 'admin'] },
             { key: 'warehouseConfirm', label: 'Final Confirmation', built: true, roles: ['warehouse_head', 'admin'] },
+            { key: 'pickup', label: 'Pickup', built: true, roles: ['picker', 'admin'] },
             { key: 'requisitionDoc', label: 'Requisition Document', built: false },
           ],
         },
@@ -179,4 +182,3 @@ export default {
 };
 </script>
 
-bbbbbbbbbbbbbbbbbbbb

@@ -41,6 +41,9 @@
           <button class="btn-submit" :disabled="acting" @click="confirm">
             {{ acting ? 'Confirming...' : 'Confirm' }}
           </button>
+          <button class="btn-reject" :disabled="acting" @click="reject">
+            {{ acting ? 'Rejecting...' : 'Reject' }}
+          </button>
           <button class="btn-secondary" @click="selectedDetail = null">Close</button>
         </div>
         <p v-if="actionError" class="error-msg">{{ actionError }}</p>
@@ -123,7 +126,29 @@ export default {
         this.acting = false;
       }
     },
+    async reject() {
+      this.actionError='';
+      this.acting = true;
+      try{
+        const res = await this.authFetch(`/api/requests/${this.selectedDetail.id}/reject-warehouse`,{
+          method : 'POST',
+        });
+        const data = await res.json();
+        if(!data.ok) {
+          this.actionError = data.error || 'Failed to reject';
+          return;
+        }
+        this.selectedDetail = null;
+        await this.loadRequests();
+      }catch (e) {
+        this.actionError ='Could not reach the server';
+      }finally {
+        this.acting = false;
+      }
+    }
   },
+
+
   mounted() {
     this.loadRequests();
   },

@@ -233,7 +233,7 @@ async function rejectByWarehouseHead(requestId, approverId){
     try{
         await conn.execute(
             `UPDATE requests SET status ='reject_by_warehouse',
-            warehouse_confirm_by = :approverId, warehouse_confirmed_at = SYSTIMESTAMP
+            warehouse_confirmed_by = :approverId, warehouse_confirmed_at = SYSTIMESTAMP
             WHERE ID = :requestId AND status = 'pending_warehouse_approval'`,
             { approverId, requestId}
         );
