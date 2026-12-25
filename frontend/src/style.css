@@ -254,6 +254,97 @@ body {
   width: 90px;
   font-family: var(--font-mono);
 }
+
+.item-picker {
+  position: relative;
+  flex: 1;
+}
+.item-select {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 6px 10px;
+  cursor: pointer;
+  background: #fff;
+}
+.item-select .placeholder {
+  color: #999;
+}
+.item-select .arrow {
+  color: #888;
+  margin-left: 8px;
+}
+.item-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  margin-top: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+.item-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.item-option:hover {
+  background: #f5f5f5;
+}
+.item-name {
+  color: #222;
+}
+.item-unit {
+  color: #888;
+  font-size: 0.9em;
+}
+.item-stock {
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.stock-ok {
+  background: #e6f7ed;
+  color: #1a7f4b;
+}
+.stock-low {
+  background: #fff4e5;
+  color: #b06a00;
+}
+.stock-out {
+  background: #fde8e8;
+  color: #c0392b;
+}
+
+.item-cell-name {
+  color: var(--ink);
+}
+.item-cell-stock {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.item-cell-stock.stock-warning {
+  color: var(--bad);
+  font-weight: 600;
+}
+.dropdown-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
 .note-label {
   display: block;
   margin-top: 12px;
@@ -368,6 +459,7 @@ button {
   padding: 11px 14px;
   border-bottom: 1px solid var(--line);
   font-size: 13.5px;
+
 }
 .requests-table tbody tr:last-child td,
 .detail-box table tbody tr:last-child td,
@@ -405,10 +497,16 @@ button {
 .modal-box table input[type='number'] {
   width: 70px;
   font-family: var(--font-mono);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
 }
 .detail-box table input[type='text'],
 .modal-box table input[type='text'] {
   width: 160px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
 }
 
 @media (max-width: 720px) {

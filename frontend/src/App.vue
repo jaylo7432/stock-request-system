@@ -119,7 +119,7 @@ export default {
           label:'Equiment Request',
           roles: ['requester','dept_head','warehouse_staff','warehouse_head','picker','admin'],
           items: [
-            {key: 'myRequests', label:'Create Request', built:true, roles:['requester','dept_head','warehouse_staff','warehouse_head','admin']},
+            {key: 'myRequests', label:'Create Request', built:true, roles:['requester','dept_head','warehouse_staff','admin']},
             { key: 'deptApproval', label: 'Pending Approval', built: true, roles: ['dept_head', 'admin'] },
             { key: 'warehouseFulfillment', label: 'Fulfillment', built: true, roles: ['warehouse_staff', 'admin'] },
             { key: 'warehouseConfirm', label: 'Final Confirmation', built: true, roles: ['warehouse_head', 'admin'] },

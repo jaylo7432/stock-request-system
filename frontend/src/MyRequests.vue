@@ -5,13 +5,27 @@
     <form @submit.prevent="submitRequest" class="new-request-form">
       <h3>New Request</h3>
 
+      <div v-if="openLineIdx !== null" class="dropdown-backdrop" @click="openLineIdx = null"></div>
+
       <div v-for="(line, idx) in lines" :key="idx" class="request-line">
-        <select v-model.number="line.itemId">
-          <option value="" disabled>Select item</option>
-          <option v-for="it in items" :key="it.id" :value="it.id">
-            {{ it.name }} ({{ it.unitName }})
-          </option>
-        </select>
+        <div class="item-picker">
+          <div class="item-select" @click="toggleDropdown(idx)">
+            <span v-if="line.itemId">{{ selectedItemName(line.itemId) }}</span>
+            <span v-else class="placeholder">Select item</span>
+            <span class="arrow">▾</span>
+          </div>
+          <div class="item-dropdown" v-if="openLineIdx === idx">
+            <div
+              v-for="it in items"
+              :key="it.id"
+              class="item-option"
+              @click="selectItem(idx, it)"
+            >
+              <span class="item-name">{{ it.name }} <span class="item-unit">({{ it.unitName }})</span></span>
+              <span class="item-stock" :class="stockClass(it.qtyOnHand)">{{ it.qtyOnHand }} in stock</span>
+            </div>
+          </div>
+        </div>
         <input type="number" min="1" v-model.number="line.qty" placeholder="Qty" />
         <button type="button" class="btn-remove" @click="removeLine(idx)" v-if="lines.length > 1">✕</button>
       </div>
@@ -92,6 +106,7 @@ export default {
       submitting: false,
       formError: '',
       selectedDetail: null,
+      openLineIdx: null,
     };
   },
   computed: {
@@ -124,6 +139,22 @@ export default {
     },
     removeLine(idx) {
       this.lines.splice(idx, 1);
+    },
+        toggleDropdown(idx) {
+      this.openLineIdx = this.openLineIdx === idx ? null : idx;
+    },
+    selectItem(idx, it) {
+      this.lines[idx].itemId = it.id;
+      this.openLineIdx = null;
+    },
+    selectedItemName(itemId) {
+      const it = this.items.find((i) => i.id === itemId);
+      return it ? `${it.name} (${it.unitName})` : '';
+    },
+    stockClass(qty) {
+      if (qty <= 0) return 'stock-out';
+      if (qty <= 5) return 'stock-low';
+      return 'stock-ok';
     },
     statusLabel(status) {
       const map = {
