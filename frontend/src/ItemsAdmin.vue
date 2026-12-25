@@ -35,7 +35,7 @@
           <td>{{ it.creatorName || '-' }}</td>
           <td><span class="badge" :class="it.active ? 'badge-good' : 'badge-bad'">{{ it.active ? 'Active' : 'Inactive' }}</span></td>
           <td>
-            <button class="btn-view" @click="openEditForm(it)">Edit</button>
+            <button class="btn-submit" @click="openEditForm(it)">Edit</button>
             <button class="btn-danger" @click="confirmDelete(it)">Delete</button>
           </td>
         </tr>

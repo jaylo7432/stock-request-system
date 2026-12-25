@@ -17,7 +17,7 @@ async function listItems() {
              LEFT JOIN item_units u ON u.id = i.unit_id
              LEFT JOIN item_categories c ON c.id = i.category_id
              LEFT JOIN users cu ON cu.id = i.created_by
-             ORDER BY i.name`
+             ORDER BY i.id`
         );
         return result.rows;
     } finally {

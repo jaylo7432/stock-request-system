@@ -29,7 +29,7 @@
           <td>{{ u.name }}</td>
           <td><span class="badge" :class="u.active ? 'badge-good' : 'badge-bad'">{{ u.active ? 'Active' : 'Inactive' }}</span></td>
           <td>
-            <button class="btn-view" @click="openEditForm(u)">Edit</button>
+            <button class="btn-submit" @click="openEditForm(u)">Edit</button>
             <button class="btn-danger" @click="confirmDelete(u)">Delete</button>
           </td>
         </tr>
