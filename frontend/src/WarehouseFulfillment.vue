@@ -11,7 +11,7 @@
           <td>{{ r.requesterName }}</td>
           <td>{{ r.branchName }}</td>
           <td>{{ formatDate(r.createdAt) }}</td>
-          <td><button class="btn-view" @click="viewDetail(r.id)">Fulfill</button></td>
+                    <td><button class="btn-submit" @click="viewDetail(r.id)">Fulfill</button></td>
         </tr>
         <tr v-if="pendingRequests.length === 0">
           <td colspan="5">No requests waiting for fulfillment.</td>
@@ -25,12 +25,17 @@
           <h3>Request #{{ selectedDetail.id }} — {{ selectedDetail.requesterName }}</h3>
         </div>
         <table>
-          <thead><tr><th>Item</th><th>Requested</th><th>Fulfill Qty</th><th>Reason (if partial)</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr v-for="line in fulfillLines" :key="line.requestItemId">
-              <td>{{ line.itemName }}</td>
-              <td>{{ line.qtyRequested }}</td>
-              <td><input type="number" min="0" :max="line.qtyRequested" v-model.number="line.qtyFulfilled" /></td>
+            <thead><tr><th>Item</th><th>Requested</th><th>Fulfill Qty</th><th>Reason (if partial)</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr v-for="line in fulfillLines" :key="line.requestItemId">
+                <td>
+                  <div class="item-cell-name">{{ line.itemName }}</div>
+                  <div class="item-cell-stock" :class="{ 'stock-warning': line.qtyOnHand < line.qtyRequested }">
+                    {{ line.qtyOnHand }} in stock<span v-if="line.qtyOnHand < line.qtyRequested"> — not enough</span>
+                  </div>
+                </td>
+                <td>{{ line.qtyRequested }}</td>
+                <td><input type="number" min="0" :max="line.qtyRequested" v-model.number="line.qtyFulfilled" /></td>
               <td><input type="text" v-model="line.reason" placeholder="e.g. out of stock" /></td>
               <td><span class="badge" :class="lineBadgeClass(line)">{{ lineBadgeText(line) }}</span></td>
             </tr>
@@ -58,6 +63,7 @@ export default {
   },
   data() {
     return {
+      items: [],
       allRequests: [],
       selectedDetail: null,
       fulfillLines: [],
@@ -85,6 +91,13 @@ export default {
       const data = await res.json();
       this.allRequests = data.rows || [];
     },
+
+    async loadItems() {
+      const res = await this.authFetch('/api/items');
+      const data = await res.json();
+      this.items = data.rows || [];
+    },
+
     formatDate(iso) {
       if (!iso) return '';
       return new Date(iso).toLocaleString();
@@ -102,13 +115,18 @@ export default {
     async viewDetail(id) {
       const res = await this.authFetch(`/api/requests/${id}`);
       this.selectedDetail = await res.json();
-      this.fulfillLines = this.selectedDetail.items.map((it) => ({
-        requestItemId: it.requestItemId,
-        itemName: it.itemName,
-        qtyRequested: it.qtyRequested,
-        qtyFulfilled: it.qtyRequested,
-        reason: '',
-      }));
+      this.fulfillLines = this.selectedDetail.items.map((it) => {
+        const stockItem = this.items.find((i) => i.id === it.itemId);
+        return {
+          requestItemId: it.requestItemId,
+          itemName: it.itemName,
+          qtyRequested: it.qtyRequested,
+          qtyFulfilled: it.qtyRequested,
+          qtyOnHand: stockItem ? stockItem.qtyOnHand : 0,
+          reason: '',
+        };
+      });
+      
       this.actionError = '';
     },
     async submitFulfillment() {
@@ -140,6 +158,7 @@ export default {
     },
   },
   mounted() {
+    this.loadItems();
     this.loadRequests();
   },
 };

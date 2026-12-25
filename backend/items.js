@@ -188,7 +188,7 @@ async function listPendingStockIns() {
              JOIN items i ON i.id = b.item_id
              LEFT JOIN users u ON u.id = b.received_by
              WHERE b.status = 'pending_approval'
-             ORDER BY b.received_date ASC, b.id ASC`
+             ORDER BY b.received_date DESC, b.id DESC`
         );
         return result.rows;
     } finally {
