@@ -55,6 +55,7 @@
           <RequisitionDoc v-else-if="currentPage === 'requisitionDoc'" key="requisitionDoc" :token="token" />
           <StockInApproved v-else-if="currentPage === 'stockInApproved'" key="stockInApproved" :token="token" />
           <StockInRejected v-else-if="currentPage === 'stockInRejected'" key="stockInRejected" :token="token" />
+           <QuarterlySummary v-else-if="currentPage === 'quarterlySummary'" key="quarterlySummary" :token="token" :user="user" />
           <div v-else key="blank"></div>
         </transition>
       </main>
@@ -77,13 +78,14 @@ import Units from './Units.vue';
 import RequisitionDoc from './RequisitionDoc.vue';
 import StockInApproved from './StockInApproved.vue';
 import StockInRejected from './StockInRejected.vue';
+import QuarterlySummary from './QuarterlySummary.vue';
 
 
 
 
 export default {
   name: 'App',
-  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn,StockInPending,Categories,Units,RequisitionDoc,StockInApproved,StockInRejected,Pickup},
+  components: {Login, MyRequests, DeptApproval,WarehouseFulfillment,WarehouseConfirm,ItemsAdmin,StockIn,StockInPending,Categories,Units,RequisitionDoc,StockInApproved,StockInRejected,Pickup,QuarterlySummary},
   data(){
     return{
       token: localStorage.getItem('token') || null,
@@ -132,6 +134,7 @@ export default {
           label:'Reports',
           roles: ['admin', 'warehouse_head'],
           items:[
+            {key: 'quarterlySummary', label:'Quarterly Summary', built:true },
             {key: 'stockInReport', label:'Stock-In Report', built:false },
             {key:'stockQtyreport', label: 'Stock Quantity Report', built:false},
           ],

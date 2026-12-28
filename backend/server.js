@@ -255,6 +255,23 @@ async function handleRequest(req, res) {
         return sendJson(res, 200, { rows });
     }
 
+    if(req.method === 'GET' && pathname === '/api/reports/quarterly-summary') {
+        if (!requireAuth(req,res)) return;
+        const year = Number(parsed.query.year);
+        if(!year) return sendJson(res,400, {error: 'year is required '});
+        const rows = await items.getQuarterlySummary(year);
+        return sendJson(res,200, { rows });
+    }
+
+    if(req.method === 'GET' && pathname === '/api/reports/quarterly-summary/detail') {
+        if (!requireAuth(req,res)) return;
+        const year = Number(parsed.query.year);
+        const quarter = Number(parsed.query.quarter);
+        if (!year || !quarter) return sendJson(res,400,{error: 'year and quarter are required'});
+        const rows = await items.getQuarterlyDetail(year,quarter);
+        return sendJson(res, 200, { rows });
+    }
+
 
     const stockInActionMatch = pathname.match(/^\/api\/stock-in\/(\d+)\/(approve|reject)$/);
     if (req.method === 'POST' && stockInActionMatch) {
