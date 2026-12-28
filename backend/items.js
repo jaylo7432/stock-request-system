@@ -326,5 +326,50 @@ async function listAllStockIns() {
     }
 }
 
+async function getQuarterlySummary(year) {
+    const p = await getPool();
+    if (!p) return [];
+    const conn = await p.getConnection();
+    try{
+        const result = await conn.execute(
+            `SELECT b.quarter AS "quarter",
+                    COUNT(*) AS "count",
+                    SUM(b.qty) AS "totalQty",
+                    SUM(b.qty * b.unit_cost) AS "totalValue"
+            FROM stock_in_batches b
+            WHERE b.status = 'approved' AND b.year = :year
+            GROUP BY b.quarter
+            ORDER BY b.quarter`,
+            {year}
+        );
+        return result.rows;
+    }finally{
+        await conn.close();
+    }
+}
 
-module.exports = { listItems, createItem, updateItem, createStockIn, approveStockIn, rejectStockIn, listPendingStockIns, listApprovedStockIns, listRejectedStockIns, listStockInHistory, listAllStockIns, listLowStockItems, removeItem };
+async function getQuarterlyDetail(year, quarter) {
+    const p = await getPool();
+    if (!p) return [];
+    const conn = await p.getConnection();
+    try {
+        const result = await conn.execute(
+            `SELECT b.id AS "id", b.received_date AS "receivedDate", i.name AS "itemName",
+                    b.qty AS "qty", b.unit_cost AS "unitCost",
+                    (b.qty * b.unit_cost) AS "value",
+                    imp.name AS "importerName"
+             FROM stock_in_batches b
+             JOIN items i ON i.id = b.item_id
+             LEFT JOIN importers imp ON imp.id = b.importer_id
+             WHERE b.status = 'approved' AND b.year = :year AND b.quarter = :quarter
+             ORDER BY b.received_date`,
+            { year, quarter }
+        );
+        return result.rows;
+    } finally {
+        await conn.close();
+    }
+}
+
+
+module.exports = { listItems, createItem, updateItem, createStockIn, approveStockIn, rejectStockIn, listPendingStockIns, listApprovedStockIns, listRejectedStockIns, listStockInHistory, listAllStockIns, listLowStockItems, removeItem, getQuarterlySummary, getQuarterlyDetail };
