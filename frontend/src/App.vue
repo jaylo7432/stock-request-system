@@ -61,6 +61,10 @@
       </main>
     </div>
   </div>
+
+  <button class="theme-toggle" @click="toggleTheme" :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'">
+    {{ isDark ? '☀️' : '🌙' }}
+  </button>
 </template>
 
 <script>
@@ -91,6 +95,7 @@ export default {
       token: localStorage.getItem('token') || null,
       user:JSON.parse(localStorage.getItem('user') || 'null'),
       currentPage:'myRequests',
+      isDark: false,
       openGroup: { equipmentRequest: true},
       groups: [
         {
@@ -168,6 +173,11 @@ export default {
     toggleGroup(key) {
       this.openGroup[key] = !this.openGroup[key];
     },
+    toggleTheme() {
+      this.isDark = !this.isDark;
+      document.documentElement.classList.toggle('dark', this.isDark);
+      localStorage.setItem('theme', this.isDark ? 'dark' : 'light');
+    },
     getDefaultPage(role) {
       for (const group of this.groups) {
         if (!group.roles.includes(role)) continue;
@@ -199,6 +209,8 @@ export default {
     if (this.user) {
       this.currentPage = this.getDefaultPage(this.user.role);
     }
+    this.isDark = localStorage.getItem('theme') === 'dark';
+    document.documentElement.classList.toggle('dark', this.isDark);
   },
 };
 </script>

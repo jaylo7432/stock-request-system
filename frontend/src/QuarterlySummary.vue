@@ -24,7 +24,7 @@
             <tr v-for="row  in summaryRows" :key="row.quarter" @click="viewDetail(row.quarter)" style="cursor: pointer;">
                 <td><span class="badge badge-pending">Q{{ row.quarter }}</span></td>
                 <td>{{ row.count }}</td>
-                <td>{{ formatNumber (row.totalQty) }}</td>
+                <td>{{ formatQty(row.totalQty) }}</td>
                 <td>{{ formatNumber(row.totalValue) }}</td>
             </tr>
             <tr v-if="summaryRows.length === 0">
@@ -35,7 +35,7 @@
           <tr>
           <td>Total ({{ year }})</td>
           <td>{{ totalCount }}</td>
-          <td>{{ formatNumber(totalQty) }}</td>
+          <td>{{ formatQty(totalQty) }}</td>
           <td>{{ formatNumber(totalValue) }}</td>
         </tr>
       </tfoot>
@@ -56,7 +56,7 @@
                     <tr  v-for="row in detailRows" :key="row.id">
                         <td> {{ formatDate(row.receivedDate) }}</td>
                         <td>{{ row.itemName }}</td>
-                        <td>{{ formatNumber(row.qty) }}</td>
+                        <td>{{ formatQty(row.qty) }}</td>
                         <td>{{ formatNumber(row.unitCost) }}</td>
                         <td>{{ formatNumber(row.value) }}</td>
                         <td>{{ row.importerName || '-' }}</td>
@@ -125,9 +125,13 @@ export default {
             const data = await res.json();
             this.detailRows = data.rows || [];
         },
+        formatQty(n) {
+            if (n == null) return '0';
+            return Number(n).toLocaleString('de-DE');
+        },
         formatNumber(n) {
             if (n == null) return '0';
-            return Number(n).toLocaleString('en-US',{minimumFractionDigits: 2, maximumFractionDigits: 2});
+            return Number(n).toLocaleString('de-DE', { maximumFractionDigits: 2 });
         },
         formatDate(iso) {
             if (!iso) return '';
