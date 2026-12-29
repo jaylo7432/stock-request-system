@@ -12,7 +12,7 @@
                     <th>Date</th>
                     <th>Item</th>
                     <th>Qty</th>
-                    <th>Unit Cost</th>
+                    <th>Unit Cost)</th>
                     <th>Submittted By</th>
                     <th>Note</th>
                     <th>Action</th>

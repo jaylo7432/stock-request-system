@@ -21,9 +21,9 @@
       </label>
 
       <label class="note-label">
-        Unit Cost
-        <input type="number" min="0" step="0.01" v-model.number="unitCost" />
-      </label>
+        Unit Cost (LAK)
+        <input type="text" inputmode="numeric" :value="unitCostDisplay" @input="onUnitCostInput" />
+      </label> 
 
       <hr />
 
@@ -121,6 +121,7 @@ export default {
       selectedItemId: '',
       qty: 1,
       unitCost: 0,
+      unitCostDisplay:'0',
       importerId: '',
       quarter: '',
       year: new Date().getFullYear(),
@@ -155,6 +156,17 @@ export default {
       const data = await res.json();
       this.allStockIns = data.rows || [];
     },
+      
+    onUnitCostInput(e) {
+      const digits = e.target.value.replace(/\D/g, '');
+      const n = digits === '' ? 0 : Number(digits);
+      this.unitCost = n;
+      this.unitCostDisplay = n === 0 ? '' : n.toLocaleString('de-DE');
+      this.$nextTick(() => {
+        e.target.value = this.unitCostDisplay;
+      });
+    },
+
     formatDate(iso) {
       if (!iso) return '';
       return new Date(iso).toLocaleString();
@@ -197,6 +209,7 @@ export default {
         this.successMsg = `Stock-in submitted (batch #${data.id}). Waiting for warehouse head approval — quantity will update once approved.`;
         this.qty = 1;
         this.unitCost = 0;
+        this.unitCostDisplay = '';
         this.importerId = '';
         this.quarter = '';
         this.importDate = '';
