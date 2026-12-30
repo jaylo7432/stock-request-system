@@ -60,8 +60,8 @@
         </label>
 
         <label class="note-label">
-          Attach Document <span class="coming-soon-tag">Coming soon</span>
-          <input type="file" disabled />
+          Attach Document
+          <input type="file" ref="documentFile" @change="onDocumentFileChange" />
         </label>
 
         <label class="note-label">
@@ -84,7 +84,7 @@
       <thead>
         <tr>
           <th>Date</th><th>Item</th><th>Qty</th><th>Unit Cost</th>
-          <th>Importer</th><th>Quarter/Year</th><th>Status</th><th>Submitted By</th>
+                    <th>Importer</th><th>Quarter/Year</th><th>Status</th><th>Submitted By</th><th>Document</th>
         </tr>
       </thead>
       <tbody>
@@ -97,10 +97,13 @@
           <td>{{ h.quarter ? ('Q' + h.quarter + ' ' + h.year) : '-' }}</td>
           <td>{{ statusLabel(h.status) }}</td>
           <td>{{ h.receivedByName || '-' }}</td>
-          
+          <td>
+            <a v-if="h.documentName" :href="documentUrl(h.id)" target="_blank" rel="noopener">{{ h.documentName }}</a>
+            <span v-else>-</span>
+          </td>
         </tr>
         <tr v-if="allStockIns.length === 0">
-          <td colspan="8">No stock-in history yet.</td>
+          <td colspan="9">No stock-in history yet.</td>
         </tr>
       </tbody>
     </table>
@@ -156,7 +159,30 @@ export default {
       const data = await res.json();
       this.allStockIns = data.rows || [];
     },
-      
+        documentUrl(batchId) {
+      return `/api/stock-in/${batchId}/document?token=${encodeURIComponent(this.token)}`;
+    },
+    onDocumentFileChange(e) {
+      this.documentFile = e.target.files[0] || null;
+    },
+    async uploadDocument(batchId) {
+      if (!this.documentFile) return;
+      const formData = new FormData();
+      formData.append('document', this.documentFile);
+      try {
+        const res = await this.authFetch(`/api/stock-in/${batchId}/document`, {
+          method: 'POST',
+          body: formData,
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          this.formError = 'Stock-in submitted, but the document failed to upload: ' + (data.error || 'unknown error');
+        }
+      } catch (e) {
+        this.formError = 'Stock-in submitted, but the document could not be uploaded.';
+      }
+    },
+
     onUnitCostInput(e) {
       const digits = e.target.value.replace(/\D/g, '');
       const n = digits === '' ? 0 : Number(digits);
@@ -207,12 +233,17 @@ export default {
           return;
         }
         this.successMsg = `Stock-in submitted (batch #${data.id}). Waiting for warehouse head approval — quantity will update once approved.`;
+        if (this.documentFile) {
+          await this.uploadDocument(data.id);
+        }
         this.qty = 1;
         this.unitCost = 0;
         this.unitCostDisplay = '';
         this.importerId = '';
         this.quarter = '';
         this.importDate = '';
+        this.documentFile = null;
+        if (this.$refs.documentFile) this.$refs.documentFile.value = '';
         await this.loadItems();
         await this.loadAllStockIns();
       } catch (e) {

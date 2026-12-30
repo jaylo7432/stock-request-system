@@ -314,6 +314,8 @@ async function listAllStockIns() {
                     b.status AS "status", b.reject_reason AS "rejectReason",
                     imp.name AS "importerName", b.quarter AS "quarter", b.year AS "year",
                     b.import_date AS "importDate"
+                    b.document_name AS "documentName"
+
              FROM stock_in_batches b
              JOIN items i ON i.id = b.item_id
              LEFT JOIN users u ON u.id = b.received_by
@@ -325,6 +327,44 @@ async function listAllStockIns() {
         await conn.close();
     }
 }
+
+async function attachStockInDocument(batchId, storedFilename, originalFilename) {
+    const p = await getPool();
+    if (!p) throw new Error('Database is not available');
+    const conn = await p.getConnection();
+    try{
+        const result = await conn.execute(
+            `UPDATE stock_in_batches
+             SET document_path = :storedFilename, document_name = :originalFilename
+             WHERE id = :id`,
+             {storedFilename, originalFilename, id: batchId}
+        );
+         if (result.rowsAffected === 0) throw new Error('Stock-in batch not found');
+        await conn.commit();
+    } catch (e) {
+        await conn.rollback();
+        throw e;
+    } finally {
+        await conn.close();
+    }
+}
+
+async function getStockInDocument(batchId) {
+    const p = await getPool();
+    if (!p) return null;
+    const conn = await p.getConnection();
+    try {
+        const result = await conn.execute(
+            `SELECT document_path AS "documentPath", document_name AS "documentName"
+             FROM stock_in_batches WHERE id = :id`,
+            { id: batchId }
+        );
+        return result.rows[0] || null;
+    } finally {
+        await conn.close();
+    }
+}
+
 
 async function getQuarterlySummary(year) {
     const p = await getPool();
@@ -372,4 +412,4 @@ async function getQuarterlyDetail(year, quarter) {
 }
 
 
-module.exports = { listItems, createItem, updateItem, createStockIn, approveStockIn, rejectStockIn, listPendingStockIns, listApprovedStockIns, listRejectedStockIns, listStockInHistory, listAllStockIns, listLowStockItems, removeItem, getQuarterlySummary, getQuarterlyDetail };
+module.exports = { listItems, createItem, updateItem, createStockIn, approveStockIn, rejectStockIn, listPendingStockIns, listApprovedStockIns, listRejectedStockIns, listStockInHistory, listAllStockIns, listLowStockItems, removeItem, getQuarterlySummary, getQuarterlyDetail, attachStockInDocument, getStockInDocument};
