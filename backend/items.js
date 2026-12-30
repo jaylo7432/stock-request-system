@@ -183,7 +183,8 @@ async function listPendingStockIns() {
         const result = await conn.execute(
             `SELECT b.id AS "id", b.item_id AS "itemId", i.name AS "itemName",
                     b.qty AS "qty", b.unit_cost AS "unitCost", b.note AS "note",
-                    b.received_date AS "receivedDate", u.full_name AS "receivedByName"
+                    b.received_date AS "receivedDate", u.full_name AS "receivedByName",
+                    b.document_name AS "documentName"
              FROM stock_in_batches b
              JOIN items i ON i.id = b.item_id
              LEFT JOIN users u ON u.id = b.received_by
@@ -205,7 +206,8 @@ async function listApprovedStockIns() {
             `SELECT b.id AS "id", b.item_id AS "itemId", i.name AS "itemName",
                     b.qty AS "qty", b.unit_cost AS "unitCost", b.note AS "note",
                     b.received_date AS "receivedDate", u.full_name AS "receivedByName",
-                    b.approved_at AS "approvedAt", a.full_name AS "approvedByName"
+                    b.approved_at AS "approvedAt", a.full_name AS "approvedByName",
+                    b.document_name AS "documentName"
              FROM stock_in_batches b
              JOIN items i ON i.id = b.item_id
              LEFT JOIN users u ON u.id = b.received_by
@@ -230,7 +232,8 @@ async function listRejectedStockIns() {
                     b.qty AS "qty", b.unit_cost AS "unitCost", b.note AS "note",
                     b.received_date AS "receivedDate", u.full_name AS "receivedByName",
                     b.approved_at AS "rejectedAt", a.full_name AS "rejectedByName",
-                    b.reject_reason AS "rejectReason"
+                    b.reject_reason AS "rejectReason",
+                    b.document_name AS "documentName"
              FROM stock_in_batches b
              JOIN items i ON i.id = b.item_id
              LEFT JOIN users u ON u.id = b.received_by
@@ -313,9 +316,8 @@ async function listAllStockIns() {
                     b.received_date AS "receivedDate", u.full_name AS "receivedByName",
                     b.status AS "status", b.reject_reason AS "rejectReason",
                     imp.name AS "importerName", b.quarter AS "quarter", b.year AS "year",
-                    b.import_date AS "importDate"
+                    b.import_date AS "importDate",
                     b.document_name AS "documentName"
-
              FROM stock_in_batches b
              JOIN items i ON i.id = b.item_id
              LEFT JOIN users u ON u.id = b.received_by
@@ -332,14 +334,14 @@ async function attachStockInDocument(batchId, storedFilename, originalFilename) 
     const p = await getPool();
     if (!p) throw new Error('Database is not available');
     const conn = await p.getConnection();
-    try{
+    try {
         const result = await conn.execute(
             `UPDATE stock_in_batches
              SET document_path = :storedFilename, document_name = :originalFilename
              WHERE id = :id`,
-             {storedFilename, originalFilename, id: batchId}
+            { storedFilename, originalFilename, id: batchId }
         );
-         if (result.rowsAffected === 0) throw new Error('Stock-in batch not found');
+        if (result.rowsAffected === 0) throw new Error('Stock-in batch not found');
         await conn.commit();
     } catch (e) {
         await conn.rollback();
@@ -364,7 +366,6 @@ async function getStockInDocument(batchId) {
         await conn.close();
     }
 }
-
 
 async function getQuarterlySummary(year) {
     const p = await getPool();
@@ -412,4 +413,4 @@ async function getQuarterlyDetail(year, quarter) {
 }
 
 
-module.exports = { listItems, createItem, updateItem, createStockIn, approveStockIn, rejectStockIn, listPendingStockIns, listApprovedStockIns, listRejectedStockIns, listStockInHistory, listAllStockIns, listLowStockItems, removeItem, getQuarterlySummary, getQuarterlyDetail, attachStockInDocument, getStockInDocument};
+module.exports = { listItems, createItem, updateItem, createStockIn, approveStockIn, rejectStockIn, listPendingStockIns, listApprovedStockIns, listRejectedStockIns, listStockInHistory, listAllStockIns, listLowStockItems, removeItem, getQuarterlySummary, getQuarterlyDetail, attachStockInDocument, getStockInDocument };

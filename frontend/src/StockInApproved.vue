@@ -15,6 +15,7 @@
           <th>Approved By</th>
           <th>Approved At</th>
           <th>Note</th>
+          <th>Document</th>
         </tr>
       </thead>
       <tbody>
@@ -27,9 +28,13 @@
           <td>{{ row.approvedByName || '-' }}</td>
           <td>{{ formatDate(row.approvedAt) }}</td>
           <td>{{ row.note || '-' }}</td>
+          <td>
+            <a v-if="row.documentName" :href="documentUrl(row.id)" target="_blank" rel="noopener">{{ row.documentName }}</a>
+            <span v-else>-</span>
+          </td>
         </tr>
         <tr v-if="rows.length === 0">
-          <td colspan="8">No approved stock-in yet.</td>
+          <td colspan="9">No approved stock-in yet.</td>
         </tr>
       </tbody>
     </table>
@@ -59,6 +64,9 @@ export default {
                 },
             });
         },
+       documentUrl(batchId) {
+         return `/api/stock-in/${batchId}/document?token=${encodeURIComponent(this.token)}`;
+       },
        async loadRows() {
       this.loadError = '';
       try {

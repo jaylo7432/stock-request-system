@@ -15,6 +15,7 @@
           <th>Rejected By</th>
           <th>Rejected At</th>
           <th>Reason</th>
+          <th>Document</th>
         </tr>
       </thead>
       <tbody>
@@ -27,9 +28,13 @@
           <td>{{ row.rejectedByName || '-' }}</td>
           <td>{{ formatDate(row.rejectedAt) }}</td>
           <td>{{ row.rejectReason || '-' }}</td>
+          <td>
+            <a v-if="row.documentName" :href="documentUrl(row.id)" target="_blank" rel="noopener">{{ row.documentName }}</a>
+            <span v-else>-</span>
+          </td>
         </tr>
         <tr v-if="rows.length === 0">
-          <td colspan="8">No rejected stock-in yet.</td>
+          <td colspan="9">No rejected stock-in yet.</td>
         </tr>
       </tbody>
     </table>
@@ -59,6 +64,9 @@ export default {
         },
       });
     },
+    documentUrl(batchId) {
+      return `/api/stock-in/${batchId}/document?token=${encodeURIComponent(this.token)}`;
+    },
     async loadRows() {
       this.loadError = '';
       try {
@@ -79,6 +87,3 @@ export default {
   },
 };
 </script>
-
-
-
