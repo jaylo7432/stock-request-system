@@ -1,6 +1,9 @@
 const http = require('http');
 const url = require('url');
 const crypto = require('crypto');
+const path = require('path');
+const fs = require('fs');
+const formidable = require('formidable');
 const { loadConfig, verifyPassword, getUserByUsername } = require('./db');
 const masterdata = require('./masterdata');
 const items = require('./items');
@@ -8,6 +11,9 @@ const requests = require('./requests');
 
 const sessions = new Map();
 const SESSION_HOURS = 8;
+
+const STOCK_IN_UPLOAD_DIR = path.join(__dirname, 'uploads', 'stock-in');
+fs.mkdirSync(STOCK_IN_UPLOAD_DIR, { recursive: true });
 
 function readBody(req) {
     return new Promise((resolve, reject) => {
@@ -228,6 +234,51 @@ async function handleRequest(req, res) {
                 body.importer_id || null, body.quarter || null, body.year || null, body.import_date || null
             );
             return sendJson(res, 200,{ok:true, id:newId, pending:true});
+        }
+    }
+
+
+    const stockInDocMatch = pathname.match(/^\/api\/stock-in\/(\d+)\/document$/);
+    if(stockInDocMatch) {
+        const batcjId = Number(stockInActionMatch[1]);
+
+        if(req.method === 'POST') {
+            const session = requireRole(req, res, ['admin','warehouse_staff']);
+            if (!session) return;
+            const form = new formidable.IncomingForm({ uploadDir: STOCK_IN_UPLOAD_DIR, keepExtensions: true});
+            form.parse(req, async (err, fields, files) => {
+                if (err) return sendJson(res,400, {error: 'Upload failed'});
+                const file = files.document && files.document[0];
+                if (!file) return sendJson(res,400 ,{error:'No file received'});
+                try{
+                    await items.attachStockInDocument(batcjId, file.newFilename, file.originalFilename);
+                    return sendJson (res,200, {ok : true});
+                } catch (e) {
+                    return sendJson (res,400,{error: e.message || 'Failed to save document'});
+                }
+            });
+            return;
+        }
+        if (req.method === 'GET') {
+            const headerToken = (req.headers['authorization'] || '').startsWith('Bearer')
+                ? req.headers['authorization'].slice(7)
+                : null;
+            const token = headerToken || parsed.query.token;
+            const session = token ? sessions.get(token) : null;
+            if (!session || session.expires < Date.now()) {
+                return sendJson(res, 401, { error: 'not logged in' });
+            }
+            const doc = await items.getStockInDocument(batchId);
+            if (!doc || !doc.documentPath) return sendJson(res, 404, { error: 'No document attached' });
+            const fullPath = path.join(STOCK_IN_UPLOAD_DIR, doc.documentPath);
+            if (!fs.existsSync(fullPath)) return sendJson(res, 404, { error: 'File not found' });
+            res.writeHead(200, {
+                'Content-Type': 'application/octet-stream',
+                'Content-Disposition': `attachment; filename="${encodeURIComponent(doc.documentName || doc.documentPath)}"`,
+                'Access-Control-Allow-Origin': '*',
+            });
+            fs.createReadStream(fullPath).pipe(res);
+            return;
         }
     }
 
