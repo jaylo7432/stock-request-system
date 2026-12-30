@@ -16,7 +16,7 @@
           </div>
           <div class="item-dropdown" v-if="openLineIdx === idx">
             <div
-              v-for="it in items"
+              v-for="it in activeItems"
               :key="it.id"
               class="item-option"
               @click="selectItem(idx, it)"
@@ -112,6 +112,9 @@ export default {
   computed: {
     myRequests() {
       return this.allRequests.filter((r) => r.requesterId === this.user.id);
+    },
+    activeItems() {
+      return this.items.filter((it) => it.active);
     },
   },
   methods: {

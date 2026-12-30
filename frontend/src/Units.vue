@@ -46,19 +46,25 @@
     </div>
 
     <div v-if="showForm" class="modal-overlay" @click.self="closeForm">
-      <div class="modal-box">
-        <h3>{{ editingItem ? 'Edit Unit' : 'Add New Unit' }}</h3>
+      <div class="modal-box item-form-box">
+        <div class="modal-header">
+          <h3>{{ editingItem ? 'Edit Unit' : 'Add New Unit' }}</h3>
+          <button type="button" class="modal-close-btn" @click="closeForm" aria-label="Close">&times;</button>
+        </div>
         <form @submit.prevent="submitForm">
           <label class="note-label">
             Name
             <input type="text" v-model.trim="form.name" required />
           </label>
-          <label class="note-label">
-            Status
-            <select v-model.number="form.active">
-              <option :value="1">Active</option>
-              <option :value="0">Inactive</option>
-            </select>
+          <label class="toggle-row">
+            <span class="toggle-label">
+              Status
+              <span class="toggle-sub">{{ form.active ? 'Active' : 'Inactive' }}</span>
+            </span>
+            <span class="switch">
+              <input type="checkbox" :checked="form.active === 1" @change="form.active = $event.target.checked ? 1 : 0" />
+              <span class="switch-slider"></span>
+            </span>
           </label>
 
           <div class="action-buttons">

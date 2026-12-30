@@ -1,18 +1,32 @@
- <template>
+<template>
   <div class="page">
     <h2>New Stock-In</h2>
 
     <form @submit.prevent="submitStockIn" class="new-request-form">
       <h3>Receive Stock</h3>
 
+      <div v-if="itemDropdownOpen" class="dropdown-backdrop" @click="itemDropdownOpen = false"></div>
+
       <label class="note-label">
         Item
-        <select v-model.number="selectedItemId" required>
-          <option value="" disabled>Select item</option>
-          <option v-for="it in items" :key="it.id" :value="it.id">
-            {{ it.name }} ({{ it.unitName }}) — current: {{ it.qtyOnHand }}
-          </option>
-        </select>
+        <div class="item-picker">
+          <div class="item-select" @click="itemDropdownOpen = !itemDropdownOpen">
+            <span v-if="selectedItemId">{{ selectedItemName(selectedItemId) }}</span>
+            <span v-else class="placeholder">Select item</span>
+            <span class="arrow">▾</span>
+          </div>
+          <div class="item-dropdown" v-if="itemDropdownOpen">
+            <div
+              v-for="it in activeItems"
+              :key="it.id"
+              class="item-option"
+              @click="selectItem(it)"
+            >
+              <span class="item-name">{{ it.name }} <span class="item-unit">({{ it.unitName }})</span></span>
+              <span class="item-stock" :class="stockClass(it.qtyOnHand)">{{ it.qtyOnHand }} in stock</span>
+            </div>
+          </div>
+        </div>
       </label>
 
       <label class="note-label">
@@ -21,9 +35,9 @@
       </label>
 
       <label class="note-label">
-        Unit Cost (LAK)
+        Unit Cost
         <input type="text" inputmode="numeric" :value="unitCostDisplay" @input="onUnitCostInput" />
-      </label> 
+      </label>
 
       <hr />
 
@@ -84,7 +98,7 @@
       <thead>
         <tr>
           <th>Date</th><th>Item</th><th>Qty</th><th>Unit Cost</th>
-                    <th>Importer</th><th>Quarter/Year</th><th>Status</th><th>Submitted By</th><th>Document</th>
+          <th>Importer</th><th>Quarter/Year</th><th>Status</th><th>Submitted By</th><th>Document</th>
         </tr>
       </thead>
       <tbody>
@@ -98,8 +112,8 @@
           <td>{{ statusLabel(h.status) }}</td>
           <td>{{ h.receivedByName || '-' }}</td>
           <td>
-            <a v-if="h.documentName" :href="documentUrl(h.id)" target="_blank" rel="noopener">{{ h.documentName }}</a>
-            <span v-else>-</span>
+            <a v-if="h.documentName" :href="documentUrl(h.id)" target="_blank" rel="noopener" class="doc-link">📄 {{ h.documentName }}</a>
+            <span v-else class="cell-muted">-</span>
           </td>
         </tr>
         <tr v-if="allStockIns.length === 0">
@@ -122,17 +136,24 @@ export default {
       importers: [],
       allStockIns: [],
       selectedItemId: '',
+      itemDropdownOpen: false,
       qty: 1,
       unitCost: 0,
-      unitCostDisplay:'0',
+      unitCostDisplay: '0',
       importerId: '',
       quarter: '',
       year: new Date().getFullYear(),
       importDate: '',
+      documentFile: null,
       submitting: false,
       formError: '',
       successMsg: '',
     };
+  },
+  computed: {
+    activeItems() {
+      return this.items.filter((it) => it.active);
+    },
   },
   methods: {
     async authFetch(url, options = {}) {
@@ -159,7 +180,20 @@ export default {
       const data = await res.json();
       this.allStockIns = data.rows || [];
     },
-        documentUrl(batchId) {
+    selectItem(it) {
+      this.selectedItemId = it.id;
+      this.itemDropdownOpen = false;
+    },
+    selectedItemName(itemId) {
+      const it = this.items.find((i) => i.id === itemId);
+      return it ? `${it.name} (${it.unitName}) — current: ${it.qtyOnHand}` : '';
+    },
+    stockClass(qty) {
+      if (qty <= 0) return 'stock-out';
+      if (qty <= 5) return 'stock-low';
+      return 'stock-ok';
+    },
+    documentUrl(batchId) {
       return `/api/stock-in/${batchId}/document?token=${encodeURIComponent(this.token)}`;
     },
     onDocumentFileChange(e) {
@@ -182,7 +216,6 @@ export default {
         this.formError = 'Stock-in submitted, but the document could not be uploaded.';
       }
     },
-
     onUnitCostInput(e) {
       const digits = e.target.value.replace(/\D/g, '');
       const n = digits === '' ? 0 : Number(digits);
@@ -192,7 +225,6 @@ export default {
         e.target.value = this.unitCostDisplay;
       });
     },
-
     formatDate(iso) {
       if (!iso) return '';
       return new Date(iso).toLocaleString();
@@ -236,6 +268,7 @@ export default {
         if (this.documentFile) {
           await this.uploadDocument(data.id);
         }
+        this.selectedItemId = '';
         this.qty = 1;
         this.unitCost = 0;
         this.unitCostDisplay = '';
@@ -260,4 +293,3 @@ export default {
   },
 };
 </script>
-

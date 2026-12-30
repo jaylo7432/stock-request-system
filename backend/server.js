@@ -240,7 +240,7 @@ async function handleRequest(req, res) {
 
     const stockInDocMatch = pathname.match(/^\/api\/stock-in\/(\d+)\/document$/);
     if(stockInDocMatch) {
-        const batcjId = Number(stockInActionMatch[1]);
+        const batchId = Number(stockInDocMatch[1]);
 
         if(req.method === 'POST') {
             const session = requireRole(req, res, ['admin','warehouse_staff']);
@@ -251,7 +251,7 @@ async function handleRequest(req, res) {
                 const file = files.document && files.document[0];
                 if (!file) return sendJson(res,400 ,{error:'No file received'});
                 try{
-                    await items.attachStockInDocument(batcjId, file.newFilename, file.originalFilename);
+                    await items.attachStockInDocument(batchId, file.newFilename, file.originalFilename);
                     return sendJson (res,200, {ok : true});
                 } catch (e) {
                     return sendJson (res,400,{error: e.message || 'Failed to save document'});

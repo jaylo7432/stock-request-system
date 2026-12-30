@@ -11,10 +11,11 @@
                 <tr>
                     <th>Date</th>
                     <th>Item</th>
-                    <th>Qty</th>
-                    <th>Unit Cost)</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Unit Cost</th>
                     <th>Submittted By</th>
                     <th>Note</th>
+                    <th>Document</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -22,17 +23,21 @@
                 <tr v-for="row in rows" :key="row.id">
                     <td>{{ formatDate(row.receivedDate) }}</td>
                     <td>{{ row.itemName }}</td>
-                    <td>{{ row.qty }}</td>
-                    <td>{{ row.unitCost }}</td>
+                    <td class="num">{{ row.qty }}</td>
+                    <td class="num">{{ formatMoney(row.unitCost) }}</td>
                     <td>{{ row.receivedByName || '-' }}</td>
-                    <td>{{ row.note || '-' }}</td>
+                    <td><span :class="{ 'cell-muted': !row.note }">{{ row.note || '-' }}</span></td>
+                    <td>
+                        <a v-if="row.documentName" :href="documentUrl(row.id)" target="_blank" rel="noopener" class="doc-link">📄 {{ row.documentName }}</a>
+                        <span v-else class="cell-muted">-</span>
+                    </td>
                     <td class="action-buttons">
                         <button class="btn-submit" @click="approve(row)" :disabled="busyId === row.id">Approve</button>
                         <button class="btn-danger" @click="openReject(row)" :disabled="busyId === row.id">Reject</button>
                     </td>
                 </tr>
                 <tr v-if="rows.length === 0">
-                    <td colspan="7">No stock-in waiting for approval.</td>
+                    <td colspan="8">No stock-in waiting for approval.</td>
                 </tr>
             </tbody>
         </table>
@@ -84,6 +89,9 @@ export default {
                 },
             });
         },
+        documentUrl(batchId) {
+            return `/api/stock-in/${batchId}/document?token=${encodeURIComponent(this.token)}`;
+        },
         async loadRows() {
             this.loadError = '';
             try{
@@ -97,6 +105,10 @@ export default {
         formatDate(iso) {
             if(!iso) return '';
             return new Date(iso).toLocaleDateString();
+        },
+        formatMoney(n) {
+            const num = Number(n) || 0;
+            return num.toLocaleString('de-DE');
         },
         async approve(row) {
             this.actionError='';

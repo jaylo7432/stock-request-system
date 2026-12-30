@@ -52,8 +52,11 @@
     </div>
 
         <div v-if="showForm" class="modal-overlay" @click.self="closeForm">
-      <div class="modal-box">
-        <h3>{{ editingItem ? 'Edit Item' : 'Add New Item' }}</h3>
+      <div class="modal-box item-form-box">
+        <div class="modal-header">
+          <h3>{{ editingItem ? 'Edit Item' : 'Add New Item' }}</h3>
+          <button type="button" class="modal-close-btn" @click="closeForm" aria-label="Close">&times;</button>
+        </div>
         <form @submit.prevent="submitForm">
           <label class="note-label">
             Name
@@ -63,22 +66,29 @@
             Category
             <select v-model.number="form.category_id">
               <option :value="null">None</option>
-              <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+              <option v-for="c in activeCategories" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
           </label>
           <label class="note-label">
             Unit
             <select v-model.number="form.unit_id" required>
               <option value="" disabled>Select unit</option>
-              <option v-for="u in units" :key="u.id" :value="u.id">{{ u.name }}</option>
+              <option v-for="u in activeUnits" :key="u.id" :value="u.id">{{ u.name }}</option>
             </select>
           </label>
           <label class="note-label">
             Min Stock Alert
             <input type="number" min="0" v-model.number="form.min_stock_alert" />
           </label>
-          <label class="note-label" v-if="editingItem">
-            <input type="checkbox" v-model="form.active" /> Active
+          <label class="toggle-row" v-if="editingItem">
+            <span class="toggle-label">
+              Active
+              <span class="toggle-sub">{{ form.active ? 'Item is available to select' : 'Item is hidden from selection' }}</span>
+            </span>
+            <span class="switch">
+              <input type="checkbox" v-model="form.active" />
+              <span class="switch-slider"></span>
+            </span>
           </label>
 
           <div class="action-buttons">
@@ -117,6 +127,12 @@ export default {
     };
   },
   computed: {
+    activeCategories() {
+      return this.categories.filter((c) => c.active);
+    },
+    activeUnits() {
+      return this.units.filter((u) => u.active);
+    },
     filteredItems() {
       const q = this.search.trim().toLowerCase();
       if (!q) return this.allItems;
